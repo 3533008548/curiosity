@@ -67,7 +67,7 @@ internal fun Experiment(reading: Reading, onSelect: (String) -> Unit, onExplain:
     Column {
         HorizontalDivider(color = Paper.rule)
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).horizontalScroll(rememberScrollState()),
+            Modifier.fillMaxWidth().heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             LineNumber("1")
