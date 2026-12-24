@@ -111,7 +111,14 @@ def test():
             break
         time.sleep(1)
     assert version() == 8
+    # PackageManager reports the new version while the installer may still be closing the old
+    # process. Exercise the same cold open the reader performs after leaving that dialog.
+    time.sleep(5)
+    shell("am", "force-stop", PACKAGE)
     device.start("pilot-8")
+    time.sleep(2)
+    if not any(n.get("package") == PACKAGE for n in nodes()):
+        raise RuntimeError("New application not in foreground following cold open")
     find("取消收藏")
     find("None")
     tap("问主编")
