@@ -1,8 +1,8 @@
-name: Android offline trial
+name: Android and editor pilot
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', '**.md', '.github/workflows/upgrade.yml', 'android/smoke_emulator.py']
+    paths-ignore: ['docs/**', '**.md', '.github/workflows/upgrade.yml']
   pull_request:
   workflow_dispatch:
 
@@ -12,53 +12,78 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
         with:
-          persist-credentials: false
-      - uses: actions/checkout@v5
-        with:
-          ref: 3b3958b23e5859ce62582f81d3429c7863d2320c
-          path: .p0
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
           package-manager-cache: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
           cache: gradle
-      - name: Verify content and Gradle boundaries
+      - name: Verify content, service and Gradle boundaries
         run: |
-          python3 -m unittest discover -s content -v
+          python -m pip install -r server/requirements.txt
+          python -m unittest discover -s content -v
+          python -m unittest server.test_api -v
           android/gradlew -p android checkBoundaries
-          python3 android/gradle/test_boundaries.py
-      - name: Build the pinned P0 baseline and P1 issue with one trial certificate
-        working-directory: android
-        run: |
-          mkdir -p ../artifacts
-          ../.p0/android/gradlew -p ../.p0/android :app:assembleDebug -Ptrial=B
-          cp ../.p0/android/app/build/outputs/apk/debug/app-debug.apk ../artifacts/curiosity-B.apk
-          ./gradlew :app:assembleRelease -PdeviceTrial=true
-          cp app/build/outputs/apk/release/app-release.apk ../artifacts/curiosity-P1.apk
-          python3 verify_issue.py "$ANDROID_HOME/build-tools/36.0.0" ../artifacts/curiosity-P1.apk --previous ../artifacts/curiosity-B.apk
+          python android/gradle/test_boundaries.py
+      - name: Build and verify both pilot packages with one ephemeral test key
+        run: python android/build_pilot.py
       - name: Run Android tests and lint
         working-directory: android
         run: |
           ./gradlew check --continue
           test -z "$(git status --porcelain -- data/local/schemas)"
-      - name: Keep baseline, issue and generated schema for verification
-        if: always() && github.event_name != 'pull_request'
+      - name: Test conversation and PackageInstaller on API 35
+        if: github.event_name != 'pull_request'
+        timeout-minutes: 13
+        run: |
+          mkdir evidence
+          python -m server.ci_fixture &
+          fixture_pid=$!
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_USER_HOME="$HOME/.android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          if [[ ! -w /dev/kvm ]]; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
+          image="system-images;android-35;google_apis;x86_64"
+          if [[ -x "$ANDROID_HOME/cmdline-tools/latest/bin/android" ]]; then
+            android --no-metrics sdk install "$image"
+          else
+            sdkmanager "$image"
+          fi
+          echo no | avdmanager create avd --name p0 --package "$image" --device pixel_6 --path "$ANDROID_AVD_HOME/p0.avd"
+          test -s "$ANDROID_AVD_HOME/p0.avd/config.ini"
+          if [[ ! -s "$ANDROID_AVD_HOME/p0.ini" ]]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/p0.avd" > "$ANDROID_AVD_HOME/p0.ini"
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx p0
+          "$ANDROID_HOME/emulator/emulator" -avd p0 -port 5554 -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -no-metrics > emulator.log 2>&1 &
+          emulator_pid=$!
+          trap 'kill $fixture_pid || true; adb -s emulator-5554 emu kill || true' EXIT
+          for attempt in {1..60}; do
+            if ! kill -0 "$emulator_pid"; then tail -50 emulator.log; exit 1; fi
+            if adb -s emulator-5554 get-state 2>/dev/null | grep -qx device; then break; fi
+            sleep 2
+          done
+          python android/smoke_pilot.py
+      - if: always() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v6
         with:
-          name: offline-trial
+          name: pilot-evidence
           retention-days: 5
           path: |
-            artifacts/
-            android/**/gradle.lockfile
-            android/data/local/schemas/
+            evidence/
+            artifacts/p2/verified.json
+            artifacts/p2/update.json
             android/**/build/test-results/*/TEST-*.xml
             android/**/build/reports/lint-results-*.txt

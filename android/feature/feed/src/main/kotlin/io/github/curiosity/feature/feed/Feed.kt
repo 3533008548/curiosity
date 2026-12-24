@@ -54,12 +54,14 @@ import io.github.curiosity.core.model.Code
 import io.github.curiosity.core.model.Issue
 import io.github.curiosity.core.model.Page
 import io.github.curiosity.core.model.Reading
+import io.github.curiosity.core.model.Selection
 import io.github.curiosity.core.model.Story
+import io.github.curiosity.core.model.selectLine
 
 private enum class Panel { INDEX, SAVED, EXPLAIN, CONTEXT }
 
 @Composable
-fun Feed(store: ReadingStore, edition: String, onVersion: () -> Unit) {
+fun Feed(store: ReadingStore, edition: String, onVersion: () -> Unit, onAsk: ((Selection) -> Unit)? = null) {
     val model = viewModel { FeedViewModel(store) }
     val state by model.state.collectAsStateWithLifecycle()
     val issue = state.issue
@@ -70,6 +72,7 @@ fun Feed(store: ReadingStore, edition: String, onVersion: () -> Unit) {
             else Column(Modifier.padding(24.dp)) {
                 Text(state.error.orEmpty(), color = Paper.red)
                 TextButton(onClick = { model.load() }) { Text("重试") }
+                TextButton(onClick = onVersion) { Text("设置与更新") }
             }
         }
         return
@@ -113,7 +116,7 @@ fun Feed(store: ReadingStore, edition: String, onVersion: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         if (answer) {
-                            Answer(reading) { model.turn(index, Page.EXPERIMENT) }
+                            Answer(reading, onAsk) { model.turn(index, Page.EXPERIMENT) }
                         } else {
                             Headline(reading.card.title.replaceFirst("，怎么", "，\n怎么"))
                             Text(reading.card.intro, fontSize = 16.sp, lineHeight = 24.sp)
@@ -125,6 +128,7 @@ fun Feed(store: ReadingStore, edition: String, onVersion: () -> Unit) {
                                     onExplain = { panel = Panel.EXPLAIN; model.visit(index, Action.EXPLAIN) },
                                     onContext = { panel = Panel.CONTEXT; model.visit(index, Action.CONTEXT) },
                                     onCompare = showAnswer,
+                                    ask = onAsk?.let { open -> { n -> open(reading.selectLine(n)) } },
                                 )
                                 is Bug -> BugExperiment(body, reading.progress, select, { model.step(index, it) }, showAnswer)
                                 is Story -> StoryExperiment(body, showAnswer)

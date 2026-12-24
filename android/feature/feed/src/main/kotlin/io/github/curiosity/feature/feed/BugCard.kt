@@ -1,6 +1,9 @@
 package io.github.curiosity.feature.feed
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,13 +70,21 @@ internal fun BugExperiment(
 }
 
 @Composable
-internal fun BugAnswer(bug: Bug) {
+internal fun BugAnswer(bug: Bug, progress: Progress, ask: ((Int) -> Unit)?) {
     Headline("两次判断，用的是同一个旧数")
     MarginNote(bug.explanation)
     bug.traces.forEach { trace ->
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(trace.label + "  ·  出票 " + trace.steps.last().sold + " 张", fontWeight = FontWeight.Bold)
-            SelectableCode(trace.code)
+            if (ask != null && trace.id == progress.exampleId) {
+                Text("当前分支 · 点代码行问主编", color = Paper.red, fontSize = 13.sp)
+                Column(Modifier.horizontalScroll(rememberScrollState())) {
+                    trace.code.lines().forEachIndexed { i, line ->
+                        Text((i + 1).toString() + "  " + line, color = Paper.teal, fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.clickable { ask(i + 1) }.padding(vertical = 8.dp))
+                    }
+                }
+            } else SelectableCode(trace.code)
         }
     }
 }

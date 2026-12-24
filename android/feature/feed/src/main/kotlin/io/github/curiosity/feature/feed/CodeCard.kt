@@ -43,7 +43,9 @@ import io.github.curiosity.core.model.Bug
 import io.github.curiosity.core.model.Code
 import io.github.curiosity.core.model.Progress
 import io.github.curiosity.core.model.Reading
+import io.github.curiosity.core.model.Selection
 import io.github.curiosity.core.model.Story
+import io.github.curiosity.core.model.selectLine
 
 @Composable
 internal fun Experiment(
@@ -53,6 +55,7 @@ internal fun Experiment(
     onExplain: () -> Unit,
     onContext: () -> Unit,
     onCompare: () -> Unit,
+    ask: ((Int) -> Unit)?,
 ) {
     val example = code.example(progress.exampleId)
     Column {
@@ -63,10 +66,12 @@ internal fun Experiment(
                     code.lines(example).forEachIndexed { idx, line ->
                         val omitted = example == code.examples.last() && code.omitLine == idx + 1
                         val hot = line.contains(code.function)
-                        val modifier = if (hot) {
-                            Modifier.background(Paper.highlight, RoundedCornerShape(6.dp))
-                                .clickable(onClickLabel = "查看 " + code.function + " 的解释", onClick = onExplain)
-                        } else Modifier
+                        val tint = if (hot) Modifier.background(Paper.highlight, RoundedCornerShape(6.dp)) else Modifier
+                        val modifier = when {
+                            ask != null -> tint.clickable(onClickLabel = "追问第 " + (idx + 1) + " 行") { ask(idx + 1) }
+                            hot -> tint.clickable(onClick = onExplain)
+                            else -> tint
+                        }
                         Row(modifier.heightIn(min = 36.dp).padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text((idx + 1).toString(), color = Paper.muted, fontSize = 13.sp,
                                 textAlign = TextAlign.Center, modifier = Modifier.width(30.dp))
@@ -93,6 +98,11 @@ internal fun Experiment(
         HorizontalDivider(color = Paper.rule)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = onExplain) { Text("读懂 " + code.function, fontSize = 14.sp) }
+            if (ask != null) {
+                TextButton(onClick = { ask(code.setup.lines().size + 1) }) {
+                    Text("问主编", color = Paper.red, fontSize = 14.sp)
+                }
+            }
             TextButton(onClick = onContext) { Text("看上下文", fontSize = 14.sp) }
         }
     }
@@ -161,7 +171,7 @@ internal fun Choice(options: List<Pair<String, String>>, current: String, onSele
 }
 
 @Composable
-internal fun Answer(reading: Reading, onReturn: () -> Unit) {
+internal fun Answer(reading: Reading, onAsk: ((Selection) -> Unit)?, onReturn: () -> Unit) {
     val card = reading.card
     when (val body = card.body) {
         is Code -> {
@@ -196,7 +206,9 @@ internal fun Answer(reading: Reading, onReturn: () -> Unit) {
             Text(body.detail, fontSize = 17.sp, lineHeight = 28.sp)
             MarginNote(body.note)
         }
-        is Bug -> BugAnswer(body)
+        is Bug -> BugAnswer(body, reading.progress, onAsk?.let { open ->
+            { number -> open(reading.selectLine(number)) }
+        })
     }
     PageButton(if (card.body is Story) "回到插图" else "回到实验", "←", onReturn)
     HorizontalDivider(color = Paper.rule)

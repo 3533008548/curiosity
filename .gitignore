@@ -21,6 +21,9 @@ __pycache__/
 *.keystore
 *.pem
 *.p12
+*.pfx
+*.sqlite-wal
+*.sqlite-shm
 *.key
 keystore.properties
 signing.properties

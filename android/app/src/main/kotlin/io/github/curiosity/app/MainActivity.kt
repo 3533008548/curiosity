@@ -44,14 +44,28 @@ import androidx.compose.ui.unit.sp
 import io.github.curiosity.core.design.Headline
 import io.github.curiosity.core.design.Paper
 import io.github.curiosity.core.design.PaperTheme
-import io.github.curiosity.data.local.localReadingStore
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.curiosity.data.local.DeviceStore
+import io.github.curiosity.data.release.Installer
+import io.github.curiosity.data.release.TestSource
+import io.github.curiosity.data.remote.OnlineEditor
+import io.github.curiosity.feature.editor.EditorModel
+import io.github.curiosity.feature.editor.EditorSheet
 import io.github.curiosity.feature.feed.Feed
+import io.github.curiosity.feature.update.UpdateModel
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class CuriosityApp : Application() {
-    val readings by lazy { localReadingStore(this) }
+    val store by lazy { DeviceStore(this) }
+    private val service = Loopback(BuildConfig.LOOPBACK_CERT)
+    private var code by mutableStateOf("")
+    val paired get() = code.isNotEmpty()
+    fun pair(token: String) { code = token }
+    val editor = OnlineEditor({ service.open("/v1/editor") }, { code })
+    val source by lazy { TestSource(packageName, Build.VERSION.SDK_INT, service::open) }
+    val installer by lazy { Installer(this, BuildConfig.VERSION_CODE) }
 }
 
 class MainActivity : ComponentActivity() {
@@ -62,19 +76,27 @@ class MainActivity : ComponentActivity() {
         setContent {
             PaperTheme {
                 var about by rememberSaveable { mutableStateOf(false) }
+                var settings by rememberSaveable { mutableStateOf(false) }
+                val app = application as CuriosityApp
+                val editor = viewModel { EditorModel(app.store.conversations, app.editor) }
+                val updates = viewModel { UpdateModel(app.source, app.installer, app.store.archive) }
                 Box(
                     Modifier.fillMaxSize().background(Paper.page).safeDrawingPadding(),
                     contentAlignment = Alignment.TopCenter,
                 ) {
                     Box(Modifier.widthIn(max = 600.dp).fillMaxSize()) {
-                        if (about) {
-                            VersionPage { about = false }
+                        if (settings) {
+                            Settings(app, updates) { settings = false }
+                        } else if (about) {
+                            VersionPage({ about = false }, { settings = true })
                         } else {
                             Feed(
-                                store = (application as CuriosityApp).readings,
+                                store = app.store.reading,
                                 edition = "第 01 期",
                                 onVersion = { about = true },
+                                onAsk = editor::open,
                             )
+                            EditorSheet(editor, app.paired) { settings = true }
                         }
                     }
                 }
@@ -84,7 +106,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun VersionPage(onBack: () -> Unit) {
+private fun VersionPage(onBack: () -> Unit, onSettings: () -> Unit) {
     BackHandler(onBack = onBack)
     val configuration = LocalConfiguration.current
     val window = LocalWindowInfo.current.containerSize
@@ -101,7 +123,10 @@ private fun VersionPage(onBack: () -> Unit) {
     ) {
         TextButton(onClick = onBack) { Text("←  返回阅读") }
         Headline("关于好奇心")
-        Text("第 01 期 · 12 篇离线内容 · 测试版", color = Paper.red, fontWeight = FontWeight.Bold)
+        TextButton(onClick = onSettings) { Text("设置  ·  检查更新、主编和备份  →") }
+        val title = if (BuildConfig.APPLICATION_ID.endsWith(".pilot")) context.getString(R.string.pilot_name)
+            else context.getString(R.string.trial_name)
+        Text(title + " · 12 篇离线内容", color = Paper.red, fontWeight = FontWeight.Bold)
         SelectionContainer {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val rows = listOf(

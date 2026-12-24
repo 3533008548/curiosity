@@ -7,7 +7,7 @@ import subprocess
 import sys
 
 
-def inspect(tools, apk):
+def inspect(tools, apk, *, online=False):
     def run(name, *args):
         command = tools / name
         if sys.platform == "win32":
@@ -22,8 +22,11 @@ def inspect(tools, apk):
     match = re.search(r"package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", manifest)
     if not match or "sdkVersion:'26'" not in manifest or "targetSdkVersion:'37'" not in manifest:
         raise ValueError(f"Unexpected manifest on {apk}")
-    if "android.permission.INTERNET" in manifest or "android.permission.REQUEST_INSTALL_PACKAGES" in manifest:
-        raise ValueError("Offline trial requests network or install permission")
+    for permission in ("android.permission.INTERNET", "android.permission.REQUEST_INSTALL_PACKAGES"):
+        if (permission in manifest) != online:
+            raise ValueError("Unexpected permission set")
+    if online and "application-debuggable" in manifest:
+        raise ValueError("Debugging enabled on pilot")
     return dict(file=apk.name, applicationId=match[1], versionCode=int(match[2]), versionName=match[3],
                 minSdk=26, targetSdk=37, certificateSha256=fingerprints[0], sha256=sha256(apk.read_bytes()).hexdigest())
 

@@ -35,3 +35,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Curiosity"
 include(":app", ":core:model", ":core:contracts", ":core:design", ":feature:feed", ":data:local")
+include(":feature:editor", ":feature:update", ":data:remote", ":data:release")

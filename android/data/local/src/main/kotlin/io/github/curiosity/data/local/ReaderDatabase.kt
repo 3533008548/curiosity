@@ -87,13 +87,33 @@ private val fromTrial = object : Migration(1, 2) {
     }
 }
 
-@Database(entities = [ReadingRow::class, ReadingEvent::class, CursorRow::class], version = 2, exportSchema = true)
+@Entity(tableName = "conversations")
+internal data class ConversationRow(@PrimaryKey val anchor: String, val transcript: String)
+
+@Dao
+internal interface ConversationDao {
+    @Query("SELECT transcript FROM conversations WHERE anchor = :key")
+    suspend fun get(key: String): String?
+
+    @Upsert
+    suspend fun save(row: ConversationRow)
+}
+
+private val fromIssue = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE conversations (anchor TEXT NOT NULL, transcript TEXT NOT NULL, PRIMARY KEY(anchor))")
+    }
+}
+
+@Database(entities = [ReadingRow::class, ReadingEvent::class, CursorRow::class, ConversationRow::class],
+    version = 3, exportSchema = true)
 internal abstract class ReaderDatabase : RoomDatabase() {
     abstract fun reader(): ReaderDao
+    abstract fun conversations(): ConversationDao
 
     companion object {
         fun open(context: Context): ReaderDatabase =
             Room.databaseBuilder(context, ReaderDatabase::class.java, "reader.db")
-                .addMigrations(fromTrial).build()
+                .addMigrations(fromTrial, fromIssue).build()
     }
 }
