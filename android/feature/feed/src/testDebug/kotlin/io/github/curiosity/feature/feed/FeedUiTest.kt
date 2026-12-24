@@ -3,12 +3,14 @@ package io.github.curiosity.feature.feed
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import io.github.curiosity.core.design.PaperTheme
 import io.github.curiosity.core.model.Page
@@ -80,6 +82,22 @@ class FeedUiTest {
             assertEquals(0, store.issue.index)
             assertEquals(Page.COMPARISON, store.issue.readings[2].progress.page)
             assertEquals(2, store.issue.readings.count { it.progress.bookmarked })
+        }
+    }
+
+    @Test
+    fun horizontalCodeScrollAndLongPressStayInsideCard() {
+        start()
+        click("目录  01 / 04")
+        click("删掉一行")
+        compose.onNodeWithTag("code").performTouchInput { swipeLeft() }
+        compose.onNodeWithText("目录  04 / 04").assertIsDisplayed()
+        compose.onNodeWithTag("code").performTouchInput { longClick() }
+        compose.onNodeWithText("目录  04 / 04").assertIsDisplayed()
+        compose.runOnIdle {
+            assertEquals(3, store.issue.index)
+            assertEquals(Page.EXPERIMENT, store.issue.current.progress.page)
+            assertEquals(false, store.actions.contains(io.github.curiosity.core.model.Action.EXPLAIN))
         }
     }
 

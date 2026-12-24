@@ -37,7 +37,11 @@ internal class FakeReadingStore : ReadingStore {
             Trace("lock", "修复后", "lock()", steps),
         ), "同一把锁")),
         card("story", "月亮转了吗", Story(Art.MOON, "轨道图", "转了一圈", "朝向", "周期")),
-        card("copy", "删掉一行", code.copy(omitLine = 2)),
+        card("copy", "删掉一行", code.copy(
+            setup = "user = {input}\nuser = user.copy()",
+            expression = "user.get(\"name\", \"匿名\")  # compare the original with a copy before editing",
+            omitLine = 2,
+        )),
     ))
     var fail = false
     val actions = mutableListOf<Action>()
