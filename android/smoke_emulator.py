@@ -72,15 +72,22 @@ def start(phase):
         print(phase, result, file=file)
 
 
-def check_offline(phase):
+def network_state():
     airplane = shell("settings", "get", "global", "airplane_mode_on")
     wifi = shell("cmd", "wifi", "status").splitlines()[0].strip()
-    mobile = shell("settings", "get", "global", "mobile_data")
-    print(phase, "airplane", airplane, wifi, "mobile_data", mobile, flush=True)
+    # mobile_data is a saved preference, not proof of an active cellular connection.
+    routes = [shell("ip", family, "route", "show", "table", "all") for family in ("-4", "-6")]
+    defaults = sum(bool(re.search(r"(?m)^default\s+(via|dev)\s", route)) for route in routes)
+    return airplane, wifi, defaults
+
+
+def check_offline(phase):
+    airplane, wifi, defaults = network_state()
+    print(phase, "airplane", airplane, wifi, "routable IP families", defaults, flush=True)
     with (OUT / "network.txt").open("a", encoding="utf-8") as file:
-        print(phase, "airplane", airplane, wifi, "mobile_data", mobile, file=file)
-    if airplane != "1" or "disabled" not in wifi.lower() or mobile == "1":
-        raise RuntimeError("Expected airplane mode with Wi-Fi and mobile data disabled")
+        print(phase, "airplane", airplane, wifi, "routable IP families", defaults, file=file)
+    if airplane != "1" or "disabled" not in wifi.lower() or defaults:
+        raise RuntimeError("Expected airplane mode, disabled Wi-Fi and no IPv4/IPv6 default route")
 
 
 def scenario():
@@ -93,10 +100,19 @@ def scenario():
     shell("input", "keyevent", "KEYCODE_WAKEUP")
     shell("wm", "dismiss-keyguard")
     shell("settings", "put", "global", "wifi_wakeup_enabled", "0")
-    shell("svc", "data", "disable")
-    shell("cmd", "connectivity", "airplane-mode", "enable")
-    shell("svc", "wifi", "disable")
-    time.sleep(3)
+    # First-boot services can re-enable the adapter after sys.boot_completed.
+    # Wait for a stable isolated state before launching the trial.
+    adb("emu", "gsm", "data", "unregistered")
+    time.sleep(10)
+    for _ in range(12):
+        shell("cmd", "connectivity", "airplane-mode", "enable")
+        shell("svc", "data", "disable")
+        shell("cmd", "wifi", "set-wifi-enabled", "disabled")
+        time.sleep(4)
+        airplane, wifi, defaults = network_state()
+        print("Waiting for offline mode", airplane, wifi, defaults, flush=True)
+        if airplane == "1" and "disabled" in wifi.lower() and not defaults:
+            break
     check_offline("before-install")
     adb("install", "trial/artifacts/curiosity-A.apk")
     with recording():
