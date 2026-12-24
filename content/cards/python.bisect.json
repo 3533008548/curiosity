@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "contentId": "python.bisect",
+  "revision": 1,
+  "template": "code-compare",
+  "language": "Python",
+  "topic": "标准库",
+  "difficulty": "入门",
+  "title": "同分的人已经排好了，\n新人插在哪儿？",
+  "intro": "分数从小到大排列，两个 7 紧挨着。你要给新来的同学找个位置，让同分的老同学排在前面。",
+  "setup": "scores = [3, 7, 7, 9]\nx = {input}",
+  "expression": "bisect_right(scores, x)",
+  "function": "bisect_right",
+  "signature": "bisect_right(a, x, lo=0, hi=len(a))",
+  "context": "from bisect import bisect_right\n下标从 0 开始。原实现的第 40 行比较 x 和中间那一项。猜猜相等时，下一轮还会不会查看左半边？",
+  "explanation": "在升序整数里，遇到相等的分数，右侧查找会跳过中间项，向右继续。返回的是插入位置，原列表仍然不变。",
+  "cases": [
+    {
+      "id": "tie",
+      "label": "同分 7",
+      "input": "7",
+      "result": "3",
+      "reason": "两名 7 分同学占下标 1 和 2，新人排在他们之后。"
+    },
+    {
+      "id": "lower",
+      "label": "首位 2",
+      "input": "2",
+      "result": "0",
+      "reason": "2 比最前面的 3 还小，插入位置是开头。"
+    }
+  ],
+  "source": {
+    "title": "CPython v3.13.0 · Lib/bisect.py · 第 37–43 行",
+    "url": "https://github.com/python/cpython/blob/v3.13.0/Lib/bisect.py#L37-L43",
+    "license": "PSF License Version 2。按上游实现设计的原创调用示例，未复制库源码。",
+    "project": "python/cpython",
+    "version": "v3.13.0",
+    "file": "Lib/bisect.py",
+    "lines": [
+      37,
+      43
+    ],
+    "licenseUrl": "https://github.com/python/cpython/blob/v3.13.0/LICENSE"
+  },
+  "verification": "content/test_issue.py"
+}

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "contentId": "typescript.sort",
+  "revision": 1,
+  "template": "code-compare",
+  "language": "TypeScript",
+  "topic": "排序",
+  "difficulty": "入门",
+  "title": "2 号和 10 号，\n谁先上场？",
+  "intro": "把号码牌交给数组的排序方法。明明装的全是数字，排在最前面的却可能是 10。",
+  "setup": "const ids = [2, 10, 3]\nconst by = {input}",
+  "expression": "ids.sort(by)",
+  "function": "sort",
+  "signature": "Array<T>.sort(compareFn?)",
+  "context": "这里的 by 是比较函数或 undefined。比较两个数时，返回负数表示第一个排前面。sort 会改变原数组，每轮都从同一份初始号码开始。",
+  "explanation": "省略比较规则时，这些数会按字符串顺序排列，首位的 1 先于 2。传入做减法的函数后，较小的数排在前面。",
+  "cases": [
+    {
+      "id": "lex",
+      "label": "默认顺序",
+      "input": "undefined",
+      "result": "[10, 2, 3]",
+      "reason": "先比首个字符，10 号跑到了 2 号前面。"
+    },
+    {
+      "id": "numeric",
+      "label": "数字顺序",
+      "input": "(a: number, b: number) => a - b",
+      "result": "[2, 3, 10]",
+      "reason": "比较结果按数值的差来决定先后。"
+    }
+  ],
+  "source": {
+    "title": "ECMAScript 规范 · CompareArrayElements",
+    "url": "https://tc39.es/ecma262/multipage/indexed-collections.html#sec-comparearrayelements",
+    "license": "本项目原创讲解与示意。参考原文见链接。"
+  },
+  "verification": "content/test_issue.py"
+}

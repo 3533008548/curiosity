@@ -1,5 +1,6 @@
 <resources>
     <string name="app_name">好奇心</string>
+    <string name="trial_name">好奇心 · 测试</string>
     <color name="paper">#FBF8F1</color>
     <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/paper</item>

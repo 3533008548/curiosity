@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "dict-get.json",
+    "python.copy.json",
+    "history.beacon.json",
+    "java.last-seat.json",
+    "typescript.volume.json",
+    "python.bisect.json",
+    "nature.bee.json",
+    "python.rstrip.json",
+    "typescript.sort.json",
+    "python.zip.json",
+    "sky.moon.json",
+    "python.all.json"
+  ]
+}

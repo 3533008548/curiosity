@@ -4,9 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.curiosity.core.contracts.ReadingStore
 import io.github.curiosity.core.model.Action
+import io.github.curiosity.core.model.Issue
 import io.github.curiosity.core.model.Page
 import io.github.curiosity.core.model.Progress
-import io.github.curiosity.core.model.Reading
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,16 +14,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-internal data class FeedState(val reading: Reading? = null, val error: String? = null)
+internal data class FeedState(val issue: Issue? = null, val error: String? = null)
 
 internal class FeedViewModel(private val store: ReadingStore) : ViewModel() {
     private val mutableState = MutableStateFlow(FeedState())
     val state = mutableState.asStateFlow()
     private val writer = Mutex()
 
-    init {
-        load()
-    }
+    init { load() }
 
     fun load() = viewModelScope.launch {
         writer.withLock {
@@ -33,40 +31,45 @@ internal class FeedViewModel(private val store: ReadingStore) : ViewModel() {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                mutableState.value = FeedState(error = "暂时读不到这张卡，请检查本机存储后重试。")
+                mutableState.value = FeedState(error = "暂时读不到本期内容，请检查本机存储后重试。")
             }
         }
     }
 
-    fun select(id: String) = change(Action.SELECT_INPUT) { copy(exampleId = id) }
+    fun visit(index: Int, via: Action = Action.EXPOSURE) = change(index, via) { this }
 
-    fun turn(page: Page) = change(Action.TURN_PAGE) { copy(page = page) }
-
-    fun bookmark(enabled: Boolean) = change(if (enabled) Action.BOOKMARK else Action.REMOVE_BOOKMARK) {
-        copy(bookmarked = enabled)
+    fun select(index: Int, id: String) = change(index, Action.SELECT_INPUT) {
+        if (id == exampleId) this else copy(exampleId = id, step = 0)
     }
 
-    fun explain() = change(Action.EXPLAIN) { this }
+    fun step(index: Int, delta: Int) = change(index, Action.STEP) { copy(step = step + delta) }
 
-    fun openBookmark() = change(Action.OPEN_BOOKMARK) { this }
+    fun turn(index: Int, page: Page) = change(index, Action.TURN_PAGE) { copy(page = page) }
 
-    // Each edit starts from the last committed state, including rapid taps during a Room write.
-    private fun change(action: Action, transform: Progress.() -> Progress) = viewModelScope.launch {
+    fun bookmark(index: Int, enabled: Boolean) =
+        change(index, if (enabled) Action.BOOKMARK else Action.REMOVE_BOOKMARK) { copy(bookmarked = enabled) }
+
+    // Capture the actual page at the gesture, not whichever item is current after a slow write.
+    private fun change(index: Int, action: Action, edit: Progress.() -> Progress) = viewModelScope.launch {
         writer.withLock {
-            val reading = mutableState.value.reading ?: return@withLock
-            val next = reading.progress.transform()
-            if (next == reading.progress && action != Action.EXPLAIN && action != Action.OPEN_BOOKMARK) {
-                return@withLock
-            }
-            if (reading.card.examples.none { it.id == next.exampleId }) return@withLock
+            val issue = mutableState.value.issue ?: return@withLock
+            val reading = issue.readings.getOrNull(index) ?: return@withLock
+            val next = reading.progress.edit()
+            if (!reading.card.accepts(next)) return@withLock
+            if (action == Action.EXPOSURE && issue.index == index) return@withLock
+            if (next == reading.progress && action in edits) return@withLock
             try {
                 store.save(reading.card.ref, next, action)
-                mutableState.value = FeedState(reading.copy(progress = next))
+                val readings = issue.readings.toMutableList()
+                readings[index] = reading.copy(progress = next)
+                mutableState.value = FeedState(Issue(readings, index))
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                mutableState.value = FeedState(reading, "这次操作未保存，请检查本机空间后再试。")
+                mutableState.value = FeedState(issue, "这次操作未保存，请检查本机空间后再试。")
             }
         }
     }
+
+    private val edits = setOf(Action.SELECT_INPUT, Action.STEP, Action.BOOKMARK, Action.REMOVE_BOOKMARK, Action.TURN_PAGE)
 }

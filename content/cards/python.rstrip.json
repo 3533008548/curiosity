@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "contentId": "python.rstrip",
+  "revision": 1,
+  "template": "code-compare",
+  "language": "Python",
+  "topic": "字符串",
+  "difficulty": "入门",
+  "title": "删掉扩展名，\n文件名怎么也少了字？",
+  "intro": "下载目录里有两份文档。你想抹掉末尾的 .txt，却发现其中一个名字几乎消失了。",
+  "setup": "name = {input}",
+  "expression": "name.rstrip(\".txt\")",
+  "function": "rstrip",
+  "signature": "str.rstrip(chars=None)",
+  "context": "输入是带扩展名的文件名。如果只想移除末尾完整的一段，可以在 Python 3.9 及以上使用 name.removesuffix(\".txt\")。",
+  "explanation": "rstrip 从右往左，碰到参数里出现过的任意字符就删，直到遇到其他字符。点、t 和 x 都能被删除，排列次序没有影响。",
+  "cases": [
+    {
+      "id": "map",
+      "label": "map.txt",
+      "input": "\"map.txt\"",
+      "result": "\"map\"",
+      "reason": "遇到 p 就停，看起来刚好。"
+    },
+    {
+      "id": "text",
+      "label": "text.txt",
+      "input": "\"text.txt\"",
+      "result": "\"te\"",
+      "reason": "连文件名末尾的 t 和 x 也删掉了，遇到 e 才停。"
+    }
+  ],
+  "source": {
+    "title": "Python 文档 · str.rstrip",
+    "url": "https://docs.python.org/3/library/stdtypes.html#str.rstrip",
+    "license": "本项目原创讲解与示意。参考原文见链接。"
+  },
+  "verification": "content/test_issue.py"
+}

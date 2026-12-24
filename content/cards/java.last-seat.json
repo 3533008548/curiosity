@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "contentId": "java.last-seat",
+  "revision": 1,
+  "template": "bug-trace",
+  "language": "Java",
+  "topic": "并发",
+  "difficulty": "入门",
+  "title": "最后一个座位，\n为什么卖出了两次？",
+  "intro": "甲和乙都来买票。一次只剩 1 张，每个人都先看余票，再决定要不要买。试着把他们的动作错开。",
+  "explanation": "两个请求都能读到旧余票。让同一进程里的所有售票线程在同一把锁里读取、判断和写回，后来的乙才能看见甲已经买走了票。多台服务器还需要共享的并发控制。",
+  "traces": [
+    {
+      "id": "race",
+      "label": "修复前",
+      "code": "int n = left;\nif (n > 0) {\n    left = n - 1;\n    issueTicket();\n}",
+      "steps": [
+        [
+          "甲",
+          "读取余票，记下 1。",
+          1,
+          0
+        ],
+        [
+          "乙",
+          "也读到 1，记在自己手里。",
+          1,
+          0
+        ],
+        [
+          "甲",
+          "判断 1 大于 0，可以买。",
+          1,
+          0
+        ],
+        [
+          "乙",
+          "也用手里的 1 判断，可以买。",
+          1,
+          0
+        ],
+        [
+          "甲",
+          "写回 0，出票给甲。",
+          0,
+          1
+        ],
+        [
+          "乙",
+          "仍用旧值 1 算出 0，又出了一张。",
+          0,
+          2
+        ]
+      ]
+    },
+    {
+      "id": "locked",
+      "label": "修复后",
+      "code": "synchronized (lock) {\n    int n = left;\n    if (n > 0) {\n        left = n - 1;\n        issueTicket();\n    }\n}",
+      "steps": [
+        [
+          "甲",
+          "拿到共享锁，读到余票 1。",
+          1,
+          0
+        ],
+        [
+          "乙",
+          "等同一把锁，还不能读。",
+          1,
+          0
+        ],
+        [
+          "甲",
+          "判断 1 大于 0，可以买。",
+          1,
+          0
+        ],
+        [
+          "甲",
+          "写回 0，出票后释放锁。",
+          0,
+          1
+        ],
+        [
+          "乙",
+          "拿到锁，重新读取余票 0。",
+          0,
+          1
+        ],
+        [
+          "乙",
+          "判断 0 不大于 0，放弃出票。",
+          0,
+          1
+        ]
+      ]
+    }
+  ],
+  "source": {
+    "title": "Java SE 21 语言规范 §14.19 · synchronized",
+    "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.19",
+    "license": "本项目原创讲解与示意。参考原文见链接。"
+  },
+  "verification": "content/test_issue.py"
+}

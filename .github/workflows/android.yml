@@ -17,6 +17,15 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          ref: 3b3958b23e5859ce62582f81d3429c7863d2320c
+          path: .p0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          package-manager-cache: false
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -27,21 +36,21 @@ jobs:
           python3 -m unittest discover -s content -v
           android/gradlew -p android checkBoundaries
           python3 android/gradle/test_boundaries.py
-      - name: Build both trials with one debug certificate
+      - name: Build the pinned P0 baseline and P1 issue with one trial certificate
         working-directory: android
         run: |
           mkdir -p ../artifacts
-          ./gradlew :app:assembleDebug -Ptrial=A
-          cp app/build/outputs/apk/debug/app-debug.apk ../artifacts/curiosity-A.apk
-          ./gradlew :app:assembleDebug -Ptrial=B --offline
-          cp app/build/outputs/apk/debug/app-debug.apk ../artifacts/curiosity-B.apk
-          python3 verify_pair.py "$ANDROID_HOME/build-tools/36.0.0" ../artifacts
+          ../.p0/android/gradlew -p ../.p0/android :app:assembleDebug -Ptrial=B
+          cp ../.p0/android/app/build/outputs/apk/debug/app-debug.apk ../artifacts/curiosity-B.apk
+          ./gradlew :app:assembleRelease -PdeviceTrial=true
+          cp app/build/outputs/apk/release/app-release.apk ../artifacts/curiosity-P1.apk
+          python3 verify_issue.py "$ANDROID_HOME/build-tools/36.0.0" ../artifacts/curiosity-P1.apk --previous ../artifacts/curiosity-B.apk
       - name: Run Android tests and lint
         working-directory: android
         run: |
           ./gradlew check --continue
           test -z "$(git status --porcelain -- data/local/schemas)"
-      - name: Keep trial pair and generated schema for verification
+      - name: Keep baseline, issue and generated schema for verification
         if: always() && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v6
         with:

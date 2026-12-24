@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "contentId": "history.beacon",
+  "revision": 1,
+  "template": "story",
+  "language": "中国史",
+  "topic": "汉代边塞",
+  "difficulty": "入门",
+  "title": "隔着一段戈壁，\n对面没点火也能报警？",
+  "intro": "假设你在汉代的边塞当值。远处的烽燧升起一件布做的东西。风把它吹得笔直，附近却没有一点烟。",
+  "art": "BEACON",
+  "caption": "白昼 · 两座烽燧之间的传讯示意",
+  "answer": "那块布本身就能传话",
+  "detail": "白天，守卒可以升起颜色醒目的布烽。邻台看清信号，按照事先约好的规则响应，消息就能继续传下去。到了夜里，举起点燃的芦苇把会更显眼。",
+  "note": "当时的规则叫「烽火品约」。发出什么、用了几个、如何组合，都会影响意思。只凭图里这一件布烽，还猜不出具体军情。",
+  "source": {
+    "title": "甘肃一带一路网 · 汉塞的烽火制度",
+    "url": "https://ydyl.gansu.gov.cn/gsydyl/gjjl/whsl/202311/t20231124_15756.html",
+    "license": "本项目原创讲解与示意。参考原文见链接。"
+  }
+}

@@ -11,6 +11,11 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
+tasks.withType<Test>().configureEach {
+    inputs.dir("schemas")
+    systemProperty("schemaDir", file("schemas").absolutePath)
+}
+
 androidComponents.onVariants { variant ->
     variant.sources.assets?.addStaticSourceDirectory("../../../content/cards")
 }

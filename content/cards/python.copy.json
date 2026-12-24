@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "contentId": "python.copy",
+  "revision": 1,
+  "template": "code-compare",
+  "language": "Python",
+  "topic": "列表",
+  "difficulty": "入门",
+  "title": "给购物车加一本书，\n愿望单怎么也变了？",
+  "intro": "你想把愿望单上的 1 号书放进购物车，再加一本 2 号书。试着删掉第 2 行，看看原来的书单。",
+  "setup": "cart = saved = {input}",
+  "expression": "cart = cart.copy()\ncart.append(2)\nsaved",
+  "function": "copy",
+  "omitLine": 2,
+  "signature": "list.copy()",
+  "context": "saved 是愿望单，cart 是购物车。第 1 行只创建一份列表，两个名字先指向同一份。最后一行读回 saved。",
+  "explanation": "copy 新建一份外层列表。给副本追加书号，原清单不会变。这里装的是整数。如果装的是小列表，里面的小列表仍会共享。",
+  "cases": [
+    {
+      "id": "copy",
+      "label": "保留第 2 行",
+      "input": "[1]",
+      "result": "[1]",
+      "reason": "购物车增加了一本书，愿望单没变。"
+    },
+    {
+      "id": "alias",
+      "label": "删掉第 2 行",
+      "input": "[1]",
+      "result": "[1, 2]",
+      "reason": "两个名字共用一份列表，追加操作也改了愿望单。"
+    }
+  ],
+  "source": {
+    "title": "Python 教程 · 列表的浅拷贝",
+    "url": "https://docs.python.org/3/tutorial/datastructures.html#more-on-lists",
+    "license": "本项目原创讲解与示意。参考原文见链接。"
+  },
+  "verification": "content/test_issue.py"
+}

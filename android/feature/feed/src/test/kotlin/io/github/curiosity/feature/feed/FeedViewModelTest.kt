@@ -27,22 +27,44 @@ class FeedViewModelTest {
     fun stop() = Dispatchers.resetMain()
 
     @Test
-    fun rapidEditsAndThirtyTurnsPreserveInputAndBookmark() {
+    fun queuedEditsAndThirtyTurnsDoNotLeakAcrossCards() {
         val model = FeedViewModel(store)
-        model.select("none")
-        model.bookmark(true)
-        repeat(30) {
-            model.turn(if (it % 2 == 0) Page.COMPARISON else Page.EXPERIMENT)
-        }
-        model.explain()
-        model.openBookmark()
+        model.visit(0)
+        model.select(0, "none")
+        model.bookmark(0, true)
+        model.turn(0, Page.COMPARISON)
+        repeat(30) { model.visit((it + 1) % 4) }
+        model.visit(1, Action.OPEN_INDEX)
+        model.step(1, 1)
+        model.select(1, "lock")
+        model.step(1, 1)
+        model.bookmark(1, true)
+        model.visit(0, Action.OPEN_BOOKMARK)
+        model.visit(0)
         dispatcher.scheduler.advanceUntilIdle()
-        assertEquals(Progress("none", Page.EXPERIMENT, true), store.reading.progress)
-        assertEquals(30, store.actions.count { it == Action.TURN_PAGE })
-        assertEquals(listOf(Action.EXPLAIN, Action.OPEN_BOOKMARK), store.actions.takeLast(2))
+        assertEquals(30, store.actions.count { it == Action.EXPOSURE })
+        assertEquals(Progress("none", Page.COMPARISON, true), store.issue.current.progress)
+        assertEquals(Progress("lock", bookmarked = true, step = 1), store.issue.readings[1].progress)
+        assertEquals(Progress("story"), store.issue.readings[2].progress)
+        assertEquals(Progress("missing"), store.issue.readings[3].progress)
         val reopened = FeedViewModel(store)
         dispatcher.scheduler.advanceUntilIdle()
-        assertEquals(store.reading, reopened.state.value.reading)
+        assertEquals(store.issue, reopened.state.value.issue)
+    }
+
+    @Test
+    fun invalidGesturesAndDuplicateSelectionAreIgnored() {
+        val model = FeedViewModel(store)
+        model.select(1, "lock")
+        model.step(1, 1)
+        model.select(1, "lock")
+        model.step(1, 2)
+        model.step(0, 1)
+        model.select(0, "lock")
+        model.visit(12)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertEquals(listOf(Action.SELECT_INPUT, Action.STEP), store.actions)
+        assertEquals(Progress("lock", step = 1), store.issue.current.progress)
     }
 
     @Test
@@ -50,15 +72,16 @@ class FeedViewModelTest {
         val model = FeedViewModel(store)
         dispatcher.scheduler.advanceUntilIdle()
         store.fail = true
-        model.bookmark(true)
+        model.bookmark(1, true)
         dispatcher.scheduler.advanceUntilIdle()
         assertNotNull(model.state.value.error)
-        assertEquals(false, model.state.value.reading?.progress?.bookmarked)
+        assertEquals(0, store.issue.index)
+        assertEquals(false, store.issue.readings[1].progress.bookmarked)
         store.fail = false
-        model.bookmark(true)
+        model.bookmark(1, true)
         dispatcher.scheduler.advanceUntilIdle()
         assertNull(model.state.value.error)
-        assertEquals(true, model.state.value.reading?.progress?.bookmarked)
+        assertEquals(true, store.issue.current.progress.bookmarked)
     }
 
     @Test
@@ -70,6 +93,6 @@ class FeedViewModelTest {
         store.fail = false
         model.load()
         dispatcher.scheduler.advanceUntilIdle()
-        assertEquals(store.reading, model.state.value.reading)
+        assertEquals(store.issue, model.state.value.issue)
     }
 }

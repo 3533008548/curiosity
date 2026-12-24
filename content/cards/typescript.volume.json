@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "contentId": "typescript.volume",
+  "revision": 1,
+  "template": "code-compare",
+  "language": "TypeScript",
+  "topic": "默认值",
+  "difficulty": "入门",
+  "title": "明明把音量调到零，\n下次打开会怎样？",
+  "intro": "播放器把设置存在 saved 里。没设置过就用 50。可如果昨晚你特意选了静音呢？",
+  "setup": "const saved = {input}",
+  "expression": "saved ?? 50",
+  "function": "??",
+  "signature": "value ?? fallback",
+  "context": "实际的读取函数可能返回 number、null 或 undefined。这里把每次读到的值写出来，观察右边的 50 何时会被用到。",
+  "explanation": "?? 只在左边是 null 或 undefined 时使用右边。换成 saved || 50，静音的 0 也会触发默认值。",
+  "cases": [
+    {
+      "id": "zero",
+      "label": "设为静音",
+      "input": "0",
+      "result": "0",
+      "reason": "0 是已经保存的音量。"
+    },
+    {
+      "id": "unset",
+      "label": "未设置",
+      "input": "null",
+      "result": "50",
+      "reason": "没有设置音量，用 50。"
+    }
+  ],
+  "source": {
+    "title": "TypeScript 3.7 · 空值合并",
+    "url": "https://www.typescriptlang.org/docs/handbook/release-notes/typescript-3-7.html#nullish-coalescing",
+    "license": "本项目原创讲解与示意。参考原文见链接。"
+  },
+  "verification": "content/test_issue.py"
+}

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "contentId": "python.all",
+  "revision": 1,
+  "template": "code-compare",
+  "language": "Python",
+  "topic": "逻辑",
+  "difficulty": "入门",
+  "title": "一张答卷也没收到，\n为什么全员通过了？",
+  "intro": "有个小程序把每份答卷是否及格都记下来。开考前记录还是空的，屏幕已经亮起了绿灯。",
+  "setup": "passed = {input}",
+  "expression": "all(passed)",
+  "function": "all",
+  "signature": "all(iterable)",
+  "context": "True 表示一份及格答卷，False 表示一份未及格答卷。如果还要求至少收到一份，用 bool(passed) and all(passed)。",
+  "explanation": "all 寻找会让结论失败的元素，找到就返回 False。把列表检查完仍然没找到就返回 True。空列表一开始就检查完了。",
+  "cases": [
+    {
+      "id": "empty",
+      "label": "还没交卷",
+      "input": "[]",
+      "result": "True",
+      "reason": "没有发现不及格的答卷，也可能根本没有答卷。"
+    },
+    {
+      "id": "failed",
+      "label": "有人没过",
+      "input": "[True, False]",
+      "result": "False",
+      "reason": "第二份答卷就足以推翻全员及格。"
+    }
+  ],
+  "source": {
+    "title": "Python 文档 · all",
+    "url": "https://docs.python.org/3/library/functions.html#all",
+    "license": "本项目原创讲解与示意。参考原文见链接。"
+  },
+  "verification": "content/test_issue.py"
+}

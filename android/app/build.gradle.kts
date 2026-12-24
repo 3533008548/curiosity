@@ -3,8 +3,8 @@ plugins {
     alias(libs.plugins.compose)
 }
 
-val trial = providers.gradleProperty("trial").orElse("B").get()
-require(trial == "A" || trial == "B") { "Use -Ptrial=A or -Ptrial=B" }
+val deviceTrial = providers.gradleProperty("deviceTrial").orNull == "true"
+require(!providers.gradleProperty("trial").isPresent) { "For legacy A/B builds check out 3b3958b." }
 
 android {
     namespace = "io.github.curiosity.app"
@@ -14,11 +14,20 @@ android {
         applicationId = "io.github.u3533008548.curiosity"
         minSdk = 26
         targetSdk = 37
-        versionCode = if (trial == "A") 1 else 2
-        versionName = "0.0.1-$trial"
+        versionCode = 3
+        versionName = "0.1.0"
+        manifestPlaceholders["appTitle"] = "@string/app_name"
     }
     buildTypes {
         debug { applicationIdSuffix = ".debug" }
+        release {
+            if (deviceTrial) {
+                // Non-debuggable for timing. Stay in the trial sandbox, with the P0 test key.
+                applicationIdSuffix = ".debug"
+                signingConfig = signingConfigs.getByName("debug")
+                manifestPlaceholders["appTitle"] = "@string/trial_name"
+            }
+        }
     }
     buildFeatures {
         compose = true

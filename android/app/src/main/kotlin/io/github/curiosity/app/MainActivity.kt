@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
                         } else {
                             Feed(
                                 store = (application as CuriosityApp).readings,
-                                edition = "试刊 " + BuildConfig.VERSION_NAME.substringAfterLast('-'),
+                                edition = "第 01 期",
                                 onVersion = { about = true },
                             )
                         }
@@ -101,7 +101,7 @@ private fun VersionPage(onBack: () -> Unit) {
     ) {
         TextButton(onClick = onBack) { Text("←  返回阅读") }
         Headline("关于好奇心")
-        Text("离线试刊 · 仅供测试", color = Paper.red, fontWeight = FontWeight.Bold)
+        Text("第 01 期 · 12 篇离线内容 · 测试版", color = Paper.red, fontWeight = FontWeight.Bold)
         SelectionContainer {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val rows = listOf(

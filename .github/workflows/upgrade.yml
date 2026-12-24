@@ -33,13 +33,13 @@ jobs:
           run-id: ${{ inputs.run_id }}
           github-token: ${{ github.token }}
           path: trial
-      - name: Verify the signed pair again
-        run: python3 android/verify_pair.py "$ANDROID_HOME/build-tools/36.0.0" trial/artifacts
+      - name: Verify the upgrade and offline bundle again
+        run: python3 android/verify_issue.py "$ANDROID_HOME/build-tools/36.0.0" trial/artifacts/curiosity-P1.apk --previous trial/artifacts/curiosity-B.apk
       - name: Run in a fresh Android emulator
         timeout-minutes: 12
         run: |
           mkdir evidence
-          cp trial/artifacts/verification.json evidence/
+          cp trial/artifacts/curiosity-P1.json evidence/
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           export ANDROID_USER_HOME="$HOME/.android"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"

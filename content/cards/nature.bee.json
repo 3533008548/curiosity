@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "contentId": "nature.bee",
+  "revision": 1,
+  "template": "story",
+  "language": "动物行为",
+  "topic": "蜜蜂",
+  "difficulty": "入门",
+  "title": "在竖直的蜂巢上，\n往上跳是往哪儿飞？",
+  "intro": "蜂巢里很暗，采集蜂却能把花的位置跳给同伴看。先找舞步中间那段直线，再看它朝向哪边。",
+  "art": "BEE",
+  "caption": "竖直巢脾 · 红箭头是直线摇摆段",
+  "answer": "向上，对应太阳的方向",
+  "detail": "蜂巢外，蜜蜂可以用太阳的方位定方向。回到竖直巢脾上，它把这个方向换成了正上方。直线摇摆段如果向右偏了 45°，花就在太阳方位的右侧约 45°。",
+  "note": "还藏着另一个线索。通常，直线摇摆那一段持续得越久，食物就越远。观察时只计直线段，跳回起点的弧线要扣掉。",
+  "source": {
+    "title": "北卡罗来纳州立大学 · 蜜蜂的舞蹈语言",
+    "url": "https://content.ces.ncsu.edu/honey-bee-dance-language",
+    "license": "本项目原创讲解与示意。参考原文见链接。"
+  }
+}

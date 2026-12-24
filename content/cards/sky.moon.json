@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "contentId": "sky.moon",
+  "revision": 1,
+  "template": "story",
+  "language": "编辑自选",
+  "topic": "天文",
+  "difficulty": "入门",
+  "title": "总用同一面看着地球，\n月亮到底转没转？",
+  "intro": "找一把椅子当作地球，自己扮演月亮。沿着椅子走一圈，要求鼻尖一直对着椅背。",
+  "art": "MOON",
+  "caption": "从轨道上方看 · 红点标出月球上的同一处",
+  "answer": "绕完一圈，也转了一圈",
+  "detail": "想想走到椅子对面时，自己的脸朝着房间的哪一面墙。为了始终面向椅子，你已经转过了半圈。继续走回起点，正好转完一整圈。",
+  "note": "月球自转和绕地球公转的周期大致相同，约为 27 天。我们因此总能看到大致相同的那一面。月球背面也会照到阳光。",
+  "source": {
+    "title": "NASA Science · Moon Facts",
+    "url": "https://science.nasa.gov/moon/facts/",
+    "license": "本项目原创讲解与示意。参考原文见链接。"
+  }
+}

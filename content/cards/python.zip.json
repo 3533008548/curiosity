@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "contentId": "python.zip",
+  "revision": 1,
+  "template": "code-compare",
+  "language": "Python",
+  "topic": "迭代",
+  "difficulty": "入门",
+  "title": "两张票，三个人，\n最后一个名字去哪了？",
+  "intro": "用 zip 把人名和座位号一一配对。主办方没注意，名单比座位表多了一行。",
+  "setup": "names = \"甲乙丙\"\nseats = [1, 2]\ncheck = {input}",
+  "expression": "list(zip(names, seats, strict=check))",
+  "function": "zip",
+  "signature": "zip(*iterables, strict=False)",
+  "context": "名单是三个汉字，座位号只有两个。用 list 取出所有配对，才能看到末尾发生的事。strict 参数需要 Python 3.10 或以上。",
+  "explanation": "默认遇到最短的一列结束就停止。开了严格检查，迭代到长度不一致的位置会抛出 ValueError，前面已取出的配对不会自动撤销。",
+  "cases": [
+    {
+      "id": "short",
+      "label": "默认",
+      "input": "False",
+      "result": "[('甲', 1), ('乙', 2)]",
+      "reason": "只配成两对，丙没有出现在结果里。"
+    },
+    {
+      "id": "strict",
+      "label": "严格检查",
+      "input": "True",
+      "result": "ValueError",
+      "reason": "丙找不到座位，构建列表时抛出异常。"
+    }
+  ],
+  "source": {
+    "title": "Python 文档 · zip",
+    "url": "https://docs.python.org/3/library/functions.html#zip",
+    "license": "本项目原创讲解与示意。参考原文见链接。"
+  },
+  "verification": "content/test_issue.py"
+}
