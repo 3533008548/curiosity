@@ -40,8 +40,15 @@ def test():
         time.sleep(1)
     shell("input", "keyevent", "KEYCODE_WAKEUP")
     shell("wm", "dismiss-keyguard")
+    # Android's first-boot Wi-Fi banner can intercept a tap on the bookmark.
+    # This script only runs against a disposable GitHub Actions emulator.
+    shell("settings", "put", "global", "heads_up_notifications_enabled", "0")
+    shell("settings", "put", "global", "wifi_wakeup_enabled", "0")
     adb("emu", "gsm", "data", "unregistered")
+    time.sleep(10)
     for _ in range(12):
+        shell("cmd", "wifi", "set-wifi-enabled", "disabled")
+        time.sleep(2)
         shell("cmd", "connectivity", "airplane-mode", "enable")
         shell("svc", "data", "disable")
         shell("cmd", "wifi", "set-wifi-enabled", "disabled")
@@ -53,7 +60,9 @@ def test():
     adb("install", "artifacts/0.2.2/curiosity-0.2.2.apk")
     device.start("pilot-9")
     tap("值为 None")
+    find("None")
     tap("收藏")
+    find("取消收藏")
     tap('user.get("name", "匿名")')
     tap("带我走一遍")
     find("这一句干吗的？")
