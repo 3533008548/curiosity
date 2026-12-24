@@ -6,6 +6,10 @@ pluginManagement {
                 includeGroupByRegex("androidx\\..*")
             }
         }
+        // Avoid Maven Central rate limits shared by hosted GitHub runners.
+        if (System.getenv("GITHUB_ACTIONS") == "true") {
+            maven("https://maven-central.storage-download.googleapis.com/maven2")
+        }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -22,9 +26,8 @@ dependencyResolutionManagement {
                 includeGroup("com.google.testing.platform")
             }
         }
-        // This large Robolectric binary is rate-limited on shared CI runners.
-        maven("https://maven-central.storage-download.googleapis.com/maven2") {
-            content { includeModule("org.robolectric", "nativeruntime-dist-compat") }
+        if (System.getenv("GITHUB_ACTIONS") == "true") {
+            maven("https://maven-central.storage-download.googleapis.com/maven2")
         }
         mavenCentral()
     }

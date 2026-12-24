@@ -1,0 +1,113 @@
+"""Exercise only a disposable CI emulator. Never change a connected phone."""
+from pathlib import Path
+import os
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
+PACKAGE = "io.github.u3533008548.curiosity.debug"
+ADB = ["adb", "-s", "emulator-5554"]
+OUT = Path("evidence")
+
+
+def adb(*args):
+    return subprocess.check_output([*ADB, *args], timeout=60).decode().strip()
+
+
+def shell(*args):
+    return adb("shell", *args)
+
+
+def capture(name):
+    (OUT / f"{name}.png").write_bytes(subprocess.check_output([*ADB, "exec-out", "screencap", "-p"], timeout=20))
+
+
+def find(label):
+    for _ in range(6):
+        time.sleep(0.45)
+        result = shell("uiautomator", "dump", "/sdcard/p0.xml")
+        if "dumped" not in result:
+            continue
+        tree = ET.fromstring(shell("cat", "/sdcard/p0.xml"))
+        for node in tree.iter("node"):
+            if label in (node.get("text"), node.get("content-desc")):
+                print("Found", label, flush=True)
+                return node
+    raise RuntimeError(f"Expected visible control {label!r}")
+
+
+def tap(label):
+    bounds = find(label).get("bounds")
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", bounds))
+    shell("input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+
+
+def start(phase):
+    result = shell("am", "start", "-W", "-n", PACKAGE + "/io.github.curiosity.app.MainActivity")
+    if "Status: ok" not in result:
+        raise RuntimeError(result)
+    with (OUT / "launch.txt").open("a", encoding="utf-8") as file:
+        print(phase, result, file=file)
+
+
+def scenario():
+    for _ in range(120):
+        if shell("getprop", "sys.boot_completed") == "1":
+            break
+        time.sleep(1)
+    else:
+        raise RuntimeError("Android boot timed out")
+    shell("input", "keyevent", "KEYCODE_WAKEUP")
+    shell("wm", "dismiss-keyguard")
+    shell("cmd", "connectivity", "airplane-mode", "enable")
+    if shell("settings", "get", "global", "airplane_mode_on") != "1":
+        raise RuntimeError("Airplane mode unavailable")
+    adb("install", "trial/artifacts/curiosity-A.apk")
+    start("A")
+    find("试刊 A")
+    find('"匿名"')
+    capture("01-experiment")
+    tap("值为 None")
+    find("None")
+    tap('user.get("name", "匿名")')
+    find("dict.get(key, default=None)")
+    capture("02-explanation")
+    shell("input", "keyevent", "KEYCODE_BACK")
+    tap("收藏")
+    find("取消收藏")
+    width, height = map(int, re.findall(r"\d+", shell("wm", "size"))[-2:])
+    shell("input", "swipe", str(width // 2), str(height * 3 // 4), str(width // 2), str(height // 5), "320")
+    find("结果对照")
+    capture("03-A-saved")
+    shell("am", "force-stop", PACKAGE)
+    start("A-reopened")
+    find("结果对照")
+    find("取消收藏")
+    capture("04-A-reopened")
+    adb("install", "-r", "trial/artifacts/curiosity-B.apk")
+    start("B-upgraded")
+    find("试刊 B")
+    find("取消收藏")
+    find("结果对照")
+    capture("05-B-upgraded")
+    tap("收藏夹")
+    tap("继续阅读")
+    tap("回到实验")
+    find("None")
+    find('user = {"name": None}')
+    capture("06-B-restored")
+    if shell("settings", "get", "global", "airplane_mode_on") != "1":
+        raise RuntimeError("Airplane mode changed")
+    print("PASS: B retained the favorite, comparison page and selected None input.")
+
+
+if __name__ == "__main__":
+    if os.getenv("GITHUB_ACTIONS") != "true" or shell("getprop", "ro.kernel.qemu") != "1":
+        raise SystemExit("Requires an isolated CI emulator")
+    try:
+        scenario()
+    except Exception:
+        capture("failure")
+        print(shell("logcat", "-b", "crash", "-d", "-t", "50"))
+        raise
