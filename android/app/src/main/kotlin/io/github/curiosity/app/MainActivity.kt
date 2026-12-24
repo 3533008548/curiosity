@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -124,8 +125,11 @@ private fun VersionPage(onBack: () -> Unit, onSettings: () -> Unit) {
         TextButton(onClick = onBack) { Text("←  返回阅读") }
         Headline("关于好奇心")
         TextButton(onClick = onSettings) { Text("设置  ·  检查更新、主编和备份  →") }
-        val title = if (BuildConfig.APPLICATION_ID.endsWith(".pilot")) context.getString(R.string.pilot_name)
-            else context.getString(R.string.trial_name)
+        val title = stringResource(when {
+            BuildConfig.APPLICATION_ID.endsWith(".pilot") -> R.string.pilot_name
+            BuildConfig.APPLICATION_ID.endsWith(".debug") -> R.string.trial_name
+            else -> R.string.app_name
+        })
         Text(title + " · 12 篇离线内容", color = Paper.red, fontWeight = FontWeight.Bold)
         SelectionContainer {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
