@@ -75,19 +75,24 @@ def start(phase):
 def network_state():
     airplane = shell("settings", "get", "global", "airplane_mode_on")
     wifi = shell("cmd", "wifi", "status").splitlines()[0].strip()
-    # mobile_data is a saved preference, not proof of an active cellular connection.
+    # All routing tables include Android's dummy network. Record their interfaces
+    # separately from the default network actually selected by ConnectivityService.
+    active = re.search(r"Active default network:\s*(\S+)", shell("dumpsys", "connectivity"))
+    if not active:
+        raise RuntimeError("Cannot determine active default network")
     routes = [shell("ip", family, "route", "show", "table", "all") for family in ("-4", "-6")]
-    defaults = sum(bool(re.search(r"(?m)^default\s+(via|dev)\s", route)) for route in routes)
-    return airplane, wifi, defaults
+    devices = [re.findall(r"(?m)^default .*?\bdev (\S+)", route) for route in routes]
+    return airplane, wifi, active[1], devices
 
 
 def check_offline(phase):
-    airplane, wifi, defaults = network_state()
-    print(phase, "airplane", airplane, wifi, "routable IP families", defaults, flush=True)
+    airplane, wifi, active, devices = network_state()
+    summary = f"{phase} airplane={airplane} {wifi} default={active} IPv4={devices[0]} IPv6={devices[1]}"
+    print(summary, flush=True)
     with (OUT / "network.txt").open("a", encoding="utf-8") as file:
-        print(phase, "airplane", airplane, wifi, "routable IP families", defaults, file=file)
-    if airplane != "1" or "disabled" not in wifi.lower() or defaults:
-        raise RuntimeError("Expected airplane mode, disabled Wi-Fi and no IPv4/IPv6 default route")
+        print(summary, file=file)
+    if airplane != "1" or "disabled" not in wifi.lower() or active != "none":
+        raise RuntimeError("Expected airplane mode, disabled Wi-Fi and no active default network")
 
 
 def scenario():
@@ -109,9 +114,9 @@ def scenario():
         shell("svc", "data", "disable")
         shell("cmd", "wifi", "set-wifi-enabled", "disabled")
         time.sleep(4)
-        airplane, wifi, defaults = network_state()
-        print("Waiting for offline mode", airplane, wifi, defaults, flush=True)
-        if airplane == "1" and "disabled" in wifi.lower() and not defaults:
+        airplane, wifi, active, devices = network_state()
+        print("Waiting for offline mode", airplane, wifi, active, devices, flush=True)
+        if airplane == "1" and "disabled" in wifi.lower() and active == "none":
             break
     check_offline("before-install")
     adb("install", "trial/artifacts/curiosity-A.apk")
