@@ -36,6 +36,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,6 +46,7 @@ import io.github.curiosity.core.design.Paper
 import io.github.curiosity.core.design.PaperTheme
 import io.github.curiosity.data.local.localReadingStore
 import io.github.curiosity.feature.feed.Feed
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -84,6 +87,8 @@ class MainActivity : ComponentActivity() {
 private fun VersionPage(onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     val configuration = LocalConfiguration.current
+    val window = LocalWindowInfo.current.containerSize
+    val density = LocalDensity.current.density
     val context = LocalContext.current
     val freeSpace by produceState("读取中", context) {
         value = withContext(Dispatchers.IO) {
@@ -105,7 +110,8 @@ private fun VersionPage(onBack: () -> Unit) {
                     "设备型号" to Build.MODEL,
                     "Android API" to Build.VERSION.SDK_INT.toString(),
                     "CPU 架构" to Build.SUPPORTED_ABIS.joinToString(),
-                    "窗口" to (configuration.screenWidthDp.toString() + " × " + configuration.screenHeightDp + " dp"),
+                    "窗口" to ("${window.width} × ${window.height} px  /  " +
+                        "${(window.width / density).roundToInt()} × ${(window.height / density).roundToInt()} dp"),
                     "密度" to (configuration.densityDpi.toString() + " dpi"),
                     "字体缩放" to (configuration.fontScale.toString() + " ×"),
                     "可用空间" to freeSpace,
