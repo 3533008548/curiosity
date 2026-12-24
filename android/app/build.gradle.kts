@@ -14,8 +14,8 @@ android {
         applicationId = "io.github.u3533008548.curiosity"
         minSdk = 26
         targetSdk = 37
-        versionCode = 4
-        versionName = "0.1.1"
+        versionCode = 5
+        versionName = "0.1.2"
         manifestPlaceholders["appTitle"] = "@string/app_name"
     }
     buildTypes {

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,17 +27,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -83,9 +80,6 @@ fun Feed(store: ReadingStore, edition: String, onVersion: () -> Unit) {
     val pager = remember(model, count) { PagerState(currentPage = issue.index) { count } }
     val active = pager.currentPage
     val current = issue.readings[active]
-    LaunchedEffect(pager) {
-        snapshotFlow { pager.settledPage }.collect { model.visit(it) }
-    }
     BackHandler(enabled = current.progress.page == Page.COMPARISON && panel == null) {
         model.turn(active, Page.EXPERIMENT)
     }
@@ -95,16 +89,20 @@ fun Feed(store: ReadingStore, edition: String, onVersion: () -> Unit) {
         }
         HorizontalDivider(color = Paper.rule)
         state.error?.let { Text(it, color = Paper.red, modifier = Modifier.padding(vertical = 8.dp)) }
-        VerticalPager(
-            state = pager, key = { issue.readings[it].card.ref.id },
-            modifier = Modifier.fillMaxSize().testTag("cards"),
+        ReaderPager(
+            pager, pageKey = { issue.readings[it].card.ref.id },
+            onAligned = { model.visit(it) },
         ) { index ->
             val reading = issue.readings[index]
             val answer = reading.progress.page == Page.COMPARISON
             val body = reading.card.body
             key(reading.progress.page) {
+                val scroll = rememberScrollState()
+                val pageModifier = if (active == index) Modifier else Modifier.clearAndSetSemantics { }
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
+                    pageModifier.fillMaxSize().verticalScroll(
+                        state = scroll, enabled = scroll.maxValue > 0, overscrollEffect = null,
+                    ).padding(bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     PageLabel(reading, index, issue.readings.size) { panel = Panel.INDEX }

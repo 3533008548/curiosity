@@ -1,5 +1,8 @@
 package io.github.curiosity.feature.feed
 
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.material3.Text
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -32,6 +35,72 @@ class FeedUiTest {
     private fun click(label: String) = compose.onNodeWithText(label).performClick()
     private fun bookmark() = compose.onNodeWithContentDescription("收藏").performClick()
     private fun scrollClick(label: String) = compose.onNodeWithText(label).performScrollTo().performClick()
+
+    private fun slowDrag(fraction: Float, cancelled: Boolean = false) {
+        compose.onNodeWithTag("cards").performTouchInput {
+            down(Offset(width * 0.7f, height * (if (fraction < 0) 0.78f else 0.19f)))
+            repeat(12) { moveBy(Offset(0f, height * fraction / 12), delayMillis = 28) }
+            advanceEventTime(190)
+            move()
+            if (cancelled) cancel() else up()
+        }
+        compose.waitForIdle()
+    }
+
+    private fun assertAligned(index: Int) {
+        val host = compose.onNodeWithTag("cards").fetchSemanticsNode().positionInRoot.y
+        val label = compose.onNodeWithText("目录  0" + (index + 1) + " / 04")
+        val y = label.fetchSemanticsNode().positionInRoot.y
+        assertEquals("Card must snap to the top even when the last drag was cancelled", host, y, 1f)
+        compose.runOnIdle { assertEquals(index, store.issue.index) }
+    }
+
+    @Test
+    fun shortSlowDragsGoBothWaysAndTinyMotionStaysPut() {
+        start()
+        slowDrag(-.05f)
+        assertAligned(0)
+        slowDrag(-.20f)
+        assertAligned(1)
+        slowDrag(.20f)
+        assertAligned(0)
+    }
+
+    @Test
+    fun cancelledHalfDragLandsOnAWholeCard() {
+        start()
+        slowDrag(-.48f, cancelled = true)
+        // Cancellation is not an instruction to advance. Whichever page wins must be flush.
+        assertAligned(store.issue.index)
+    }
+
+    @Test
+    fun releaseNearTheMiddleSnapsInsteadOfKeepingTwoCardsVisible() {
+        start()
+        slowDrag(-.48f)
+        assertAligned(1)
+        slowDrag(.52f)
+        assertAligned(0)
+    }
+
+    @Test
+    fun partialOffsetWithoutAFlingRecoversAndOnlyReportsTheFinalCard() {
+        val pager = PagerState { 3 }
+        val positions = mutableListOf<Int>()
+        compose.setContent {
+            ReaderPager(pager, { it.toString() }, { positions += it }) { Text("page " + it) }
+        }
+        compose.runOnIdle {
+            val size = pager.layoutInfo.pageSize
+            assertEquals(size * .48f, pager.dispatchRawDelta(size * .48f), 1f)
+        }
+        compose.mainClock.advanceTimeBy(600)
+        compose.runOnIdle {
+            assertEquals(0f, pager.currentPageOffsetFraction, .0001f)
+            assertEquals(1, pager.currentPage)
+            assertEquals(listOf(1), positions)
+        }
+    }
 
     @Test
     fun selectExplainBookmarkAndReturnToExperiment() {

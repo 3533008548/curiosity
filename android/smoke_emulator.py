@@ -146,6 +146,15 @@ def exercise_reader():
     find('user = {"name": None}')
     capture("03-dict")
     check_offline("after-upgrade")
+    # A short gesture still advances, and the page must settle flush with the header.
+    initial = find("目录  01 / 12").get("bounds")
+    swipe(fraction=0.20)
+    following = find("目录  02 / 12").get("bounds")
+    if re.findall(r"\d+", initial)[1] != re.findall(r"\d+", following)[1]:
+        raise AssertionError("Misaligned page after short drag")
+    swipe(fraction=-0.48)
+    if find("目录  01 / 12").get("bounds") != initial:
+        raise AssertionError("Misaligned page after reverse drag")
     swipe()
     tap("删掉第 2 行")
     find("[1, 2]")
@@ -196,9 +205,11 @@ def exercise_reader():
     print("PASS: old state, swipe, all three templates, multiple bookmarks, reopen and enlarged font.")
 
 
-def swipe():
+def swipe(fraction=0.62):
     width, height = map(int, re.findall(r"\d+", shell("wm", "size"))[-2:])
-    shell("input", "swipe", str(width // 2), str(height * 4 // 5), str(width // 2), str(height // 6), "320")
+    start_y = int(height * (0.8 if fraction > 0 else 0.25))
+    end_y = start_y - round(height * fraction)
+    shell("input", "swipe", str(width // 2), str(start_y), str(width // 2), str(end_y), "390")
     time.sleep(0.65)
 
 
