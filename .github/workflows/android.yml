@@ -2,7 +2,7 @@ name: Android offline trial
 on:
   push:
     branches: [main]
-    paths-ignore: ['docs/**', '**.md']
+    paths-ignore: ['docs/**', '**.md', '.github/workflows/upgrade.yml', 'android/smoke_emulator.py']
   pull_request:
   workflow_dispatch:
 
