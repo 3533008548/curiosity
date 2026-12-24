@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
@@ -17,8 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -52,7 +56,12 @@ fun PaperTheme(content: @Composable () -> Unit) {
 @Composable
 fun Headline(title: String) {
     Text(
-        title, color = Paper.ink, fontSize = 27.sp, lineHeight = 36.sp,
+        buildAnnotatedString {
+            append(title)
+            if (title.endsWith("？")) addStyle(SpanStyle(color = Paper.red), title.lastIndex, title.length)
+        },
+        style = LocalTextStyle.current.copy(lineBreak = LineBreak.Heading),
+        color = Paper.ink, fontSize = 27.sp, lineHeight = 36.sp,
         fontWeight = FontWeight.Bold, fontFamily = FontFamily.Serif,
     )
 }

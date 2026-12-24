@@ -1,5 +1,6 @@
 """Exercise only a disposable CI emulator. Never change a connected phone."""
 from pathlib import Path
+from contextlib import contextmanager
 import os
 import re
 import subprocess
@@ -21,6 +22,26 @@ def shell(*args):
 
 def capture(name):
     (OUT / f"{name}.png").write_bytes(subprocess.check_output([*ADB, "exec-out", "screencap", "-p"], timeout=20))
+
+
+@contextmanager
+def recording():
+    # Only the isolated test emulator is in scope. Stop our recorder cleanly to finalize MP4.
+    path = "/sdcard/curiosity.mp4"
+    recorder = subprocess.Popen([
+        *ADB, "shell", "screenrecord", "--size", "720x1600", "--bit-rate", "2500000",
+        "--time-limit", "150", path,
+    ])
+    try:
+        time.sleep(1)
+        yield
+    finally:
+        if recorder.poll() is None:
+            pid = shell("pidof", "-s", "screenrecord")
+            if pid.isdecimal():
+                shell("kill", "-2", pid)
+        if recorder.wait(timeout=20) == 0:
+            adb("pull", path, str(OUT / "upgrade.mp4"))
 
 
 def find(label):
@@ -64,6 +85,11 @@ def scenario():
     if shell("settings", "get", "global", "airplane_mode_on") != "1":
         raise RuntimeError("Airplane mode unavailable")
     adb("install", "trial/artifacts/curiosity-A.apk")
+    with recording():
+        exercise_reader()
+
+
+def exercise_reader():
     start("A")
     find("试刊 A")
     find('"匿名"')
@@ -97,6 +123,17 @@ def scenario():
     find("None")
     find('user = {"name": None}')
     capture("06-B-restored")
+    tap("试刊 B")
+    find("关于好奇心")
+    capture("07-version")
+    shell("input", "keyevent", "KEYCODE_BACK")
+    shell("settings", "put", "system", "font_scale", "1.15")
+    time.sleep(1)
+    find("值为 None")
+    find("取消收藏")
+    capture("08-font-115")
+    tap("缺少键")
+    find('"匿名"')
     if shell("settings", "get", "global", "airplane_mode_on") != "1":
         raise RuntimeError("Airplane mode changed")
     print("PASS: B retained the favorite, comparison page and selected None input.")

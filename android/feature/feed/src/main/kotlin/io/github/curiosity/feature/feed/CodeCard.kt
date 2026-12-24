@@ -158,7 +158,7 @@ internal fun FunctionNote(reading: Reading) {
 
 @Composable
 internal fun Comparison(card: CodeCard, onReturn: () -> Unit) {
-    Headline("关键在于，字典里有没有这个键。")
+    Headline("键存在，就返回原值")
     Code(card.expression, Paper.teal)
     Column(
         Modifier.fillMaxWidth().background(Paper.wash, RoundedCornerShape(16.dp)).padding(16.dp),
