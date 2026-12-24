@@ -72,6 +72,17 @@ def start(phase):
         print(phase, result, file=file)
 
 
+def check_offline(phase):
+    airplane = shell("settings", "get", "global", "airplane_mode_on")
+    wifi = shell("cmd", "wifi", "status").splitlines()[0].strip()
+    mobile = shell("settings", "get", "global", "mobile_data")
+    print(phase, "airplane", airplane, wifi, "mobile_data", mobile, flush=True)
+    with (OUT / "network.txt").open("a", encoding="utf-8") as file:
+        print(phase, "airplane", airplane, wifi, "mobile_data", mobile, file=file)
+    if airplane != "1" or "disabled" not in wifi.lower() or mobile == "1":
+        raise RuntimeError("Expected airplane mode with Wi-Fi and mobile data disabled")
+
+
 def scenario():
     for _ in range(120):
         if shell("getprop", "sys.boot_completed") == "1":
@@ -81,9 +92,12 @@ def scenario():
         raise RuntimeError("Android boot timed out")
     shell("input", "keyevent", "KEYCODE_WAKEUP")
     shell("wm", "dismiss-keyguard")
+    shell("settings", "put", "global", "wifi_wakeup_enabled", "0")
+    shell("svc", "data", "disable")
     shell("cmd", "connectivity", "airplane-mode", "enable")
-    if shell("settings", "get", "global", "airplane_mode_on") != "1":
-        raise RuntimeError("Airplane mode unavailable")
+    shell("svc", "wifi", "disable")
+    time.sleep(3)
+    check_offline("before-install")
     adb("install", "trial/artifacts/curiosity-A.apk")
     with recording():
         exercise_reader()
@@ -107,10 +121,12 @@ def exercise_reader():
     find("结果对照")
     capture("03-A-saved")
     shell("am", "force-stop", PACKAGE)
+    check_offline("before-reopen")
     start("A-reopened")
     find("结果对照")
     find("取消收藏")
     capture("04-A-reopened")
+    check_offline("before-upgrade")
     adb("install", "-r", "trial/artifacts/curiosity-B.apk")
     start("B-upgraded")
     find("试刊 B")
@@ -134,8 +150,7 @@ def exercise_reader():
     capture("08-font-115")
     tap("缺少键")
     find('"匿名"')
-    if shell("settings", "get", "global", "airplane_mode_on") != "1":
-        raise RuntimeError("Airplane mode changed")
+    check_offline("after-upgrade")
     print("PASS: B retained the favorite, comparison page and selected None input.")
 
 

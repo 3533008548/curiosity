@@ -61,7 +61,7 @@ internal fun PageLabel(card: CodeCard, page: Page) {
 @Composable
 internal fun Experiment(reading: Reading, onSelect: (String) -> Unit, onExplain: () -> Unit, onCompare: () -> Unit) {
     val card = reading.card
-    Headline(card.title)
+    Headline(card.title.replaceFirst("，", "，\n"))
     Text(card.intro, fontSize = 16.sp, lineHeight = 25.sp)
 
     Column {
