@@ -14,7 +14,7 @@ ASSETS = Path(__file__).resolve().parents[1] / "content" / "cards"
 def verify(tools: Path, apk: Path, previous: Path | None):
     item = inspect(tools, apk)
     if (item["applicationId"], item["versionName"], item["versionCode"]) != (
-            "io.github.u3533008548.curiosity.debug", "0.1.0", 3):
+            "io.github.u3533008548.curiosity.debug", "0.1.1", 4):
         raise ValueError("Unexpected issue identity")
     aapt = tools / ("aapt.exe" if sys.platform == "win32" else "aapt")
     if b"application-debuggable" in subprocess.check_output([aapt, "dump", "badging", apk]):

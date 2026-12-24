@@ -8,7 +8,8 @@
         android:label="${appTitle}"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
-        <activity android:name=".MainActivity" android:exported="true">
+        <!-- Reflow Compose text in place while a reader changes the system font size. -->
+        <activity android:name=".MainActivity" android:exported="true" android:configChanges="fontScale">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

@@ -3,6 +3,7 @@ package io.github.curiosity.feature.feed
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -83,6 +84,24 @@ class FeedUiTest {
             assertEquals(Page.COMPARISON, store.issue.readings[2].progress.page)
             assertEquals(2, store.issue.readings.count { it.progress.bookmarked })
         }
+    }
+
+    @Test
+    fun reCreateAfterJumpingBackToFirstFavoritePreservesItsInput() {
+        val restore = StateRestorationTester(compose)
+        restore.setContent { PaperTheme { Feed(store, "第 01 期", {}) } }
+        click("值为 None")
+        bookmark()
+        click("目录  01 / 04")
+        click("删掉一行")
+        bookmark()
+        click("收藏夹")
+        click("默认值")
+        compose.onNodeWithText("值为 None").assertIsSelected()
+        restore.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("目录  01 / 04").assertIsDisplayed()
+        compose.onNodeWithText("值为 None").assertIsSelected()
+        compose.runOnIdle { assertEquals(0, store.issue.index) }
     }
 
     @Test

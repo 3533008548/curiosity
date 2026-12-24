@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.VerticalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -76,7 +77,10 @@ fun Feed(store: ReadingStore, edition: String, onVersion: () -> Unit) {
     }
 
     var panel by rememberSaveable { mutableStateOf<Panel?>(null) }
-    val pager = rememberPagerState(initialPage = issue.index) { issue.readings.size }
+    // The view model already restores the committed card. A second saved page/offset can
+    // replay a stale jump when a configuration change follows a bookmark navigation.
+    val count = issue.readings.size
+    val pager = remember(model, count) { PagerState(currentPage = issue.index) { count } }
     val active = pager.currentPage
     val current = issue.readings[active]
     LaunchedEffect(pager) {
