@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "contentId": "python.dict-get",
+  "revision": 1,
+  "template": "code-compare",
+  "language": "Python",
+  "topic": "字典",
+  "difficulty": "入门",
+  "title": "名字是空的，怎么没用「匿名」？",
+  "intro": "有两个人没填名字。一个没有 name 字段，另一个把它留成了 None。用同一句代码，能给两个人都补上昵称吗？",
+  "expression": "user.get(\"name\", \"匿名\")",
+  "function": "get",
+  "signature": "dict.get(key, default=None)",
+  "explanation": "get 先查字典里有没有这个键。找得到，就原样返回它的值，哪怕值是 None。找不到，才返回第二个参数。省略第二个参数时，默认返回 None。",
+  "cases": [
+    {
+      "id": "missing",
+      "label": "缺少键",
+      "input": "{}",
+      "result": "\"匿名\"",
+      "reason": "没有 name 这个键，取默认值。"
+    },
+    {
+      "id": "none",
+      "label": "值为 None",
+      "input": "{\"name\": None}",
+      "result": "None",
+      "reason": "找到了 name，直接取出它的值 None。"
+    }
+  ],
+  "source": {
+    "title": "Python 3 文档 · dict.get",
+    "url": "https://docs.python.org/3/library/stdtypes.html#dict.get",
+    "license": "示例与解说为本项目原创。参考 Python 文档（PSF License）。"
+  },
+  "verification": "content/test_cards.py"
+}

@@ -1,0 +1,52 @@
+name: Android offline trial
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Verify content and Gradle boundaries
+        run: |
+          python3 -m unittest discover -s content -v
+          android/gradlew -p android checkBoundaries
+          python3 android/gradle/test_boundaries.py
+      - name: Build both trials with one debug certificate
+        working-directory: android
+        run: |
+          mkdir -p ../artifacts
+          ./gradlew :app:assembleDebug -Ptrial=A --write-locks
+          cp app/build/outputs/apk/debug/app-debug.apk ../artifacts/curiosity-A.apk
+          ./gradlew :app:assembleDebug -Ptrial=B --offline
+          cp app/build/outputs/apk/debug/app-debug.apk ../artifacts/curiosity-B.apk
+          python3 verify_pair.py "$ANDROID_HOME/build-tools/36.0.0" ../artifacts
+      - name: Run Android tests and lint
+        working-directory: android
+        run: ./gradlew check --continue --write-locks
+      - name: Keep trial pair and generated schema for verification
+        if: always() && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-trial
+          retention-days: 5
+          path: |
+            artifacts/
+            android/**/gradle.lockfile
+            android/data/local/schemas/
+            android/**/build/test-results/*/TEST-*.xml
+            android/**/build/reports/lint-results-*.txt

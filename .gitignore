@@ -1,0 +1,35 @@
+# Local tools, build outputs and IDE state
+/.tools/
+/artifacts/
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+*.log
+*.apk
+*.aab
+*.apks
+*.hprof
+__pycache__/
+.venv/
+.DS_Store
+
+# Never commit signing material, device data or service credentials
+*.jks
+*.keystore
+*.pem
+*.p12
+*.key
+keystore.properties
+signing.properties
+.env
+.env.*
+!.env.example
+secrets.properties
+*.db
+*.db-*
+*.sqlite*
+/backups/
+/recordings/
