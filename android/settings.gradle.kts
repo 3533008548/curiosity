@@ -22,6 +22,10 @@ dependencyResolutionManagement {
                 includeGroup("com.google.testing.platform")
             }
         }
+        // This large Robolectric binary is rate-limited on shared CI runners.
+        maven("https://maven-central.storage-download.googleapis.com/maven2") {
+            content { includeModule("org.robolectric", "nativeruntime-dist-compat") }
+        }
         mavenCentral()
     }
 }

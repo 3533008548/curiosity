@@ -12,4 +12,7 @@ apply(from = "gradle/boundaries.gradle.kts")
 
 subprojects {
     dependencyLocking { lockAllConfigurations() }
+    tasks.withType<Test>().configureEach {
+        systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+    }
 }
