@@ -84,6 +84,29 @@ class FeedUiTest {
     }
 
     @Test
+    @Config(qualifiers = "zh-rCN-w384dp-h695dp-xxhdpi")
+    fun returningToALongCardRestoresItsHeadingAndExperiment() {
+        val first = store.issue.current
+        val title = "给购物车加一本书，\n愿望单怎么也变了？"
+        val code = first.card.body as io.github.curiosity.core.model.Code
+        val tall = first.card.copy(
+            title = title,
+            intro = "你想把愿望单上的 1 号书放进购物车，再加一本 2 号书。试着删掉第 2 行，看看原来的书单。",
+            body = code.copy(setup = "user = {input}\nitems = []\nitems.append(2)"),
+        )
+        store.issue = store.issue.copy(readings = listOf(first.copy(card = tall)) + store.issue.readings.drop(1))
+        start()
+        click("值为 None")
+        val origin = compose.onNodeWithText(title).fetchSemanticsNode().positionInRoot.y
+        slowDrag(-.21f)
+        assertAligned(1)
+        slowDrag(.21f)
+        assertAligned(0)
+        assertEquals(origin, compose.onNodeWithText(title).fetchSemanticsNode().positionInRoot.y, 1f)
+        compose.onNodeWithText("值为 None").assertIsSelected()
+    }
+
+    @Test
     fun partialOffsetWithoutAFlingRecoversAndOnlyReportsTheFinalCard() {
         val pager = PagerState { 3 }
         val positions = mutableListOf<Int>()

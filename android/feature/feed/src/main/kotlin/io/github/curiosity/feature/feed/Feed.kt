@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -99,39 +101,49 @@ fun Feed(store: ReadingStore, edition: String, onVersion: () -> Unit) {
             key(reading.progress.page) {
                 val scroll = rememberScrollState()
                 val pageModifier = if (active == index) Modifier else Modifier.clearAndSetSemantics { }
-                Column(
-                    pageModifier.fillMaxSize().verticalScroll(
-                        state = scroll, enabled = scroll.maxValue > 0, overscrollEffect = null,
-                    ).padding(bottom = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
+                LaunchedEffect(issue.index == index) {
+                    if (issue.index != index) scroll.scrollTo(0)
+                }
+                Column(pageModifier.fillMaxSize()) {
                     PageLabel(reading, index, issue.readings.size) { panel = Panel.INDEX }
-                    if (answer) {
-                        Answer(reading) { model.turn(index, Page.EXPERIMENT) }
-                    } else {
-                        Headline(reading.card.title.replaceFirst("，怎么", "，\n怎么"))
-                        Text(reading.card.intro, fontSize = 16.sp, lineHeight = 24.sp)
-                        val showAnswer: () -> Unit = { model.turn(index, Page.COMPARISON) }
-                        val select: (String) -> Unit = { model.select(index, it) }
-                        when (body) {
-                            is Code -> Experiment(
-                                body, reading.progress, select,
-                                onExplain = { panel = Panel.EXPLAIN; model.visit(index, Action.EXPLAIN) },
-                                onContext = { panel = Panel.CONTEXT; model.visit(index, Action.CONTEXT) },
-                                onCompare = showAnswer,
-                            )
-                            is Bug -> BugExperiment(body, reading.progress, select, { model.step(index, it) }, showAnswer)
-                            is Story -> StoryExperiment(body, showAnswer)
+                    Column(
+                        Modifier.fillMaxWidth().verticalScroll(
+                            state = scroll, enabled = scroll.maxValue > 0, overscrollEffect = null,
+                        ).padding(top = 10.dp, bottom = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (answer) {
+                            Answer(reading) { model.turn(index, Page.EXPERIMENT) }
+                        } else {
+                            Headline(reading.card.title.replaceFirst("，怎么", "，\n怎么"))
+                            Text(reading.card.intro, fontSize = 16.sp, lineHeight = 24.sp)
+                            val showAnswer: () -> Unit = { model.turn(index, Page.COMPARISON) }
+                            val select: (String) -> Unit = { model.select(index, it) }
+                            when (body) {
+                                is Code -> Experiment(
+                                    body, reading.progress, select,
+                                    onExplain = { panel = Panel.EXPLAIN; model.visit(index, Action.EXPLAIN) },
+                                    onContext = { panel = Panel.CONTEXT; model.visit(index, Action.CONTEXT) },
+                                    onCompare = showAnswer,
+                                )
+                                is Bug -> BugExperiment(body, reading.progress, select, { model.step(index, it) }, showAnswer)
+                                is Story -> StoryExperiment(body, showAnswer)
+                            }
                         }
                     }
-                    val last = index == issue.readings.lastIndex
-                    Text(
-                        if (last) "本期读完了  ·  回到目录" else "↑   上滑读下一篇",
-                        color = Paper.muted, fontSize = 13.sp,
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                            .clickable { if (last) panel = Panel.INDEX else pager.requestScrollToPage(index + 1) }
-                            .padding(horizontal = 20.dp, vertical = 12.dp),
-                    )
+                    // This hint must never add a scroll range to an otherwise full card.
+                    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        if (maxHeight >= 48.dp) {
+                            val last = index == issue.readings.lastIndex
+                            Text(
+                                if (last) "本期读完了  ·  回到目录" else "↑   上滑读下一篇",
+                                color = Paper.muted, fontSize = 13.sp,
+                                modifier = Modifier.clickable {
+                                    if (last) panel = Panel.INDEX else pager.requestScrollToPage(index + 1)
+                                }.padding(horizontal = 20.dp, vertical = 12.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
