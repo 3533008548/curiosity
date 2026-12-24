@@ -1,6 +1,3 @@
-import java.util.Base64
-import java.security.cert.CertificateFactory
-
 plugins {
     alias(libs.plugins.app)
     alias(libs.plugins.compose)
@@ -8,13 +5,8 @@ plugins {
 
 val deviceTrial = providers.gradleProperty("deviceTrial").orNull == "true"
 val pilot = providers.gradleProperty("pilot").orNull == "true"
-val next = providers.gradleProperty("next").orNull == "true"
 val local = rootProject.file("../.tools/p2")
-val publicCert = local.resolve("tls.crt")
-val certificate = if (publicCert.exists()) publicCert.inputStream().use {
-    Base64.getEncoder().encodeToString(CertificateFactory.getInstance("X.509").generateCertificate(it).encoded)
-} else ""
-require(!pilot || (!deviceTrial && certificate.isNotEmpty()))
+require(!pilot || !deviceTrial)
 require(!providers.gradleProperty("trial").isPresent) { "For legacy A/B builds check out 3b3958b." }
 
 android {
@@ -25,9 +17,8 @@ android {
         applicationId = "io.github.u3533008548.curiosity"
         minSdk = 26
         targetSdk = 37
-        versionCode = if (next) 8 else 7
-        versionName = if (next) "0.2.1" else "0.2.0"
-        buildConfigField("String", "LOOPBACK_CERT", "\"$certificate\"")
+        versionCode = 9
+        versionName = "0.2.2"
         manifestPlaceholders["appTitle"] = "@string/app_name"
     }
     if (pilot) signingConfigs.create("pilot") {

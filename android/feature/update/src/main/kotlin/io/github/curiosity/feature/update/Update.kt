@@ -78,7 +78,7 @@ class UpdateModel(
                 state.value.file?.delete()
                 val reason = (e as? UpdateFailure)?.reason
                     ?: if (installer.pending() in 1..version) "版本已升级，记录复核失败。请保留备份"
-                    else "未完成，请检查电脑连接、发行清单和安装包"
+                    else "检查或安装未完成，请检查网络和发行包"
                 state.value = Status(reason)
             }
         }
@@ -137,7 +137,7 @@ fun UpdatePanel(model: UpdateModel) {
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("应用更新", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        Text("电脑测试发行源 · 当前版本号 " + model.version, color = Paper.muted)
+        Text("GitHub · 3533008548/curiosity · 当前版本号 " + model.version, color = Paper.muted)
         if (state.message.isNotEmpty()) Text(state.message, color = Paper.teal)
         state.release?.let { item ->
             Text(item.versionName + "  ·  " + (item.sizeBytes / 1024) + " KB  ·  " +

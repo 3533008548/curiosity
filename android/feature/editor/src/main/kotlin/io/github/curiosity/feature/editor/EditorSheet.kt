@@ -43,7 +43,7 @@ import io.github.curiosity.core.model.IntentMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EditorSheet(model: EditorModel, paired: Boolean, onSettings: () -> Unit) {
+fun EditorSheet(model: EditorModel, configured: Boolean, onSettings: () -> Unit) {
     val state by model.view.collectAsStateWithLifecycle()
     val s = state.selection ?: return
     val thread = state.thread
@@ -80,7 +80,7 @@ fun EditorSheet(model: EditorModel, paired: Boolean, onSettings: () -> Unit) {
                 }
                 if (preview) {
                     Text("发送前核对", color = Paper.red, fontWeight = FontWeight.Bold)
-                    Text("手机发送定位信息，电脑从本期还原上方原文，连同下列前文和问题交给 DeepSeek Flash。")
+                    Text("手机直连 DeepSeek Flash。以下问题、讲法、最近两轮对话和上面的实验将发往 api.deepseek.com。")
                     Text(s.ref.id + " · " + s.example + " · 步骤 " + s.step + " · " + thread.draft.mode.label,
                         color = Paper.muted, fontSize = 13.sp)
                 }
@@ -99,7 +99,7 @@ fun EditorSheet(model: EditorModel, paired: Boolean, onSettings: () -> Unit) {
                 }
                 if (preview) {
                     Text("本次问题  ·  " + thread.draft.text, fontWeight = FontWeight.Bold)
-                    Text("电脑仅在内存暂存回答 5 分钟供重试。模型方可能留存输入输出，并将去标识化内容用于训练。请勿发送隐私或密钥。可随时在设置中断开。", fontSize = 14.sp)
+                    Text("按你的 API 账户计费。中断或重试也可能计费。模型方可能保留输入输出，并将去标识化内容用于训练。请勿发送隐私或密钥。", fontSize = 14.sp)
                 } else if (state.busy) {
                     Text(thread.draft.text, fontWeight = FontWeight.Bold)
                     Text(state.partial.ifBlank { "主编正在读这段代码…" }, lineHeight = 25.sp)
@@ -130,15 +130,15 @@ fun EditorSheet(model: EditorModel, paired: Boolean, onSettings: () -> Unit) {
                         Button(onClick = { preview = false; model.send() }) { Text("确认发送") }
                     }
                     else -> {
-                        Text(if (paired) "仅带最近两轮" else "未连接 · 草稿存本机", color = Paper.muted, fontSize = 13.sp)
+                        Text(if (configured) "仅带最近两轮" else "草稿保存在本机", color = Paper.muted, fontSize = 13.sp)
                         Button(
-                            enabled = !paired || thread.draft.text.isNotBlank(),
+                            enabled = !configured || thread.draft.text.isNotBlank(),
                             colors = ButtonDefaults.buttonColors(containerColor = Paper.ink),
                             onClick = {
                                 focus.clearFocus()
-                                if (!paired) { model.close(); onSettings() } else preview = true
+                                if (!configured) onSettings() else preview = true
                             },
-                        ) { Text(if (!paired) "去配对" else if (state.error == null) "查看将发送的内容" else "核对并重试") }
+                        ) { Text(if (!configured) "设置 API Key" else if (state.error == null) "查看将发送的内容" else "核对并重试") }
                     }
                 }
             }

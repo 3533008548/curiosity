@@ -29,27 +29,23 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
-      - name: Verify content, service and Gradle boundaries
+      - name: Verify content and Gradle boundaries
         run: |
-          python -m pip install -r server/requirements.txt
           python -m unittest discover -s content -v
-          python -m unittest server.test_api -v
           android/gradlew -p android checkBoundaries
           python android/gradle/test_boundaries.py
-      - name: Build and verify both pilot packages with one ephemeral test key
+      - name: Build and verify the pilot with an ephemeral test signing key
         run: python android/build_pilot.py
       - name: Run Android tests and lint
         working-directory: android
         run: |
           ./gradlew check --continue
           test -z "$(git status --porcelain -- data/local/schemas)"
-      - name: Test conversation and PackageInstaller on API 35
+      - name: Test local key storage, offline failure and removal on API 35
         if: github.event_name != 'pull_request'
         timeout-minutes: 13
         run: |
           mkdir evidence
-          python -m server.ci_fixture &
-          fixture_pid=$!
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           export ANDROID_USER_HOME="$HOME/.android"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
@@ -69,7 +65,7 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx p0
           "$ANDROID_HOME/emulator/emulator" -avd p0 -port 5554 -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect -no-metrics > emulator.log 2>&1 &
           emulator_pid=$!
-          trap 'kill $fixture_pid || true; adb -s emulator-5554 emu kill || true' EXIT
+          trap 'adb -s emulator-5554 emu kill || true' EXIT
           for attempt in {1..60}; do
             if ! kill -0 "$emulator_pid"; then tail -50 emulator.log; exit 1; fi
             if adb -s emulator-5554 get-state 2>/dev/null | grep -qx device; then break; fi
@@ -83,7 +79,7 @@ jobs:
           retention-days: 5
           path: |
             evidence/
-            artifacts/p2/verified.json
-            artifacts/p2/update.json
+            artifacts/0.2.2/verified.json
+            artifacts/0.2.2/update.json
             android/**/build/test-results/*/TEST-*.xml
             android/**/build/reports/lint-results-*.txt

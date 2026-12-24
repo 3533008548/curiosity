@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.curiosity.core.contracts.Archive
@@ -49,21 +47,9 @@ internal fun Settings(app: CuriosityApp, updates: UpdateModel, back: () -> Unit)
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TextButton(onClick = back) { Text("←  返回") }
         Headline("设置")
-        UpdatePanel(updates)
+        EditorSettings(app, back)
         HorizontalDivider(color = Paper.rule)
-        Text("主编连接", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-        Text("通过 USB 连接电脑。只在你确认发送后联系 DeepSeek Flash。配对码只在本次运行中有效。")
-        if (app.paired) {
-            Text("已填写配对码 · 发送时验证", color = Paper.teal)
-            TextButton(onClick = { app.pair("") }) { Text("断开主编") }
-        } else {
-            var input by remember { mutableStateOf("") }
-            OutlinedTextField(input, { if (it.length <= 16) input = it.trim() },
-                label = { Text("电脑配对码 · 16 位") }, modifier = Modifier.fillMaxWidth(),
-                singleLine = true, visualTransformation = PasswordVisualTransformation())
-            Button(onClick = { app.pair(input); input = "" },
-                enabled = input.matches(Regex("[a-f0-9]{16}"))) { Text("使用配对码") }
-        }
+        UpdatePanel(updates)
         HorizontalDivider(color = Paper.rule)
         BackupPanel(app.store.archive)
     }
@@ -112,7 +98,7 @@ private fun BackupPanel(archive: Archive) {
     }
     val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { confirm = it }
     Text("阅读备份", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-    Text("明文文件包含阅读记录、收藏、对话和草稿，不含配对码。请选择可信的本地位置，仅恢复自己的备份。", color = Paper.muted)
+    Text("明文文件包含阅读记录、收藏、对话和草稿，不含 API Key。请选择可信的本地位置，仅恢复自己的备份。", color = Paper.muted)
     Row {
         TextButton(enabled = !busy, onClick = { create.launch("curiosity-backup.json") }) { Text("导出备份") }
         TextButton(enabled = !busy, onClick = { open.launch(arrayOf("application/json", "text/plain")) }) { Text("恢复备份") }

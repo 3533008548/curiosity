@@ -27,6 +27,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -48,8 +49,9 @@ import io.github.curiosity.core.design.PaperTheme
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.curiosity.data.local.DeviceStore
 import io.github.curiosity.data.release.Installer
-import io.github.curiosity.data.release.TestSource
-import io.github.curiosity.data.remote.OnlineEditor
+import io.github.curiosity.data.release.GitHubReleases
+import io.github.curiosity.data.remote.DeepSeekEditor
+import io.github.curiosity.data.remote.DeviceCredential
 import io.github.curiosity.feature.editor.EditorModel
 import io.github.curiosity.feature.editor.EditorSheet
 import io.github.curiosity.feature.feed.Feed
@@ -60,12 +62,9 @@ import kotlinx.coroutines.withContext
 
 class CuriosityApp : Application() {
     val store by lazy { DeviceStore(this) }
-    private val service = Loopback(BuildConfig.LOOPBACK_CERT)
-    private var code by mutableStateOf("")
-    val paired get() = code.isNotEmpty()
-    fun pair(token: String) { code = token }
-    val editor = OnlineEditor({ service.open("/v1/editor") }, { code })
-    val source by lazy { TestSource(packageName, Build.VERSION.SDK_INT, service::open) }
+    val key by lazy { DeviceCredential(this) }
+    val editor by lazy { DeepSeekEditor(this, key) }
+    val source by lazy { GitHubReleases(packageName, Build.VERSION.SDK_INT) }
     val installer by lazy { Installer(this, BuildConfig.VERSION_CODE) }
 }
 
@@ -97,7 +96,8 @@ class MainActivity : ComponentActivity() {
                                 onVersion = { about = true },
                                 onAsk = editor::open,
                             )
-                            EditorSheet(editor, app.paired) { settings = true }
+                            val configured by app.key.configured.collectAsState()
+                            EditorSheet(editor, configured) { settings = true }
                         }
                     }
                 }
@@ -124,7 +124,7 @@ private fun VersionPage(onBack: () -> Unit, onSettings: () -> Unit) {
     ) {
         TextButton(onClick = onBack) { Text("←  返回阅读") }
         Headline("关于好奇心")
-        TextButton(onClick = onSettings) { Text("设置  ·  检查更新、主编和备份  →") }
+        TextButton(onClick = onSettings) { Text("设置  ·  API Key、更新和备份  →") }
         val title = stringResource(when {
             BuildConfig.APPLICATION_ID.endsWith(".pilot") -> R.string.pilot_name
             BuildConfig.APPLICATION_ID.endsWith(".debug") -> R.string.trial_name

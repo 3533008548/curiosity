@@ -9,6 +9,10 @@ android {
     testOptions.unitTests.isIncludeAndroidResources = true
 }
 
+androidComponents.onVariants { variant ->
+    variant.sources.assets?.addStaticSourceDirectory("../../../content/editor")
+}
+
 dependencies {
     implementation(project(":core:contracts"))
     implementation(libs.coroutines.android)

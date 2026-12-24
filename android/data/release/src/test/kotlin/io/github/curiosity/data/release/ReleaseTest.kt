@@ -20,11 +20,11 @@ class ReleaseTest {
     private val body = "pilot".toByteArray()
     private val hash = MessageDigest.getInstance("SHA-256").digest(body).joinToString("") { "%02x".format(it) }
     private val manifest = """{"schemaVersion":1,"channel":"stable","applicationId":"pkg","versionCode":8,
-        "versionName":"v8","minSdk":26,"assetName":"next.apk","sizeBytes":5,"sha256":"$hash",
+        "versionName":"0.2.1","minSdk":26,"assetName":"curiosity-0.2.1.apk","sizeBytes":5,"sha256":"$hash",
         "notes":["test"],"dataMigration":false}"""
     private fun item() = manifest(manifest,"pkg",27)
     private fun apk(n: Int, signer: String = "1122") = PackageInfo().apply {
-        packageName = "pkg"; versionCode = n; versionName = "v$n"
+        packageName = "pkg"; versionCode = n; versionName = "0.2.1"
         signingInfo = android.content.pm.SigningInfo().also {
             org.robolectric.Shadows.shadowOf(it).setSignatures(arrayOf(Signature(signer)))
         }
@@ -33,10 +33,24 @@ class ReleaseTest {
 
     @Test fun invalidChannelsAssetsPackagesAndSystemAreRejected() {
         assertEquals(8, item().versionCode)
-        for ((a,b) in listOf("stable" to "beta", "next.apk" to "https://elsewhere",
+        for ((a,b) in listOf("stable" to "beta", "curiosity-0.2.1.apk" to "https://elsewhere",
             "pkg" to "other", "26," to "28,", "5," to "0,", "8," to "8.1,",
             "\"notes\"" to "\"prerelease\":true,\"notes\"")) {
             assertTrue(runCatching { manifest(manifest.replace(a,b), "pkg", 27) }.isFailure)
+        }
+    }
+
+    @Test fun acceptsOnlyUploadedAssetsFromStableReleasesAndTrustedHttps() {
+        val release = org.json.JSONObject("""{"draft":false,"prerelease":false,"assets":[
+            {"id":7,"name":"update.json","state":"uploaded"}]}""")
+        assertEquals(7L, releaseAsset(release,"update.json").getLong("id"))
+        assertTrue(runCatching { releaseAsset(release,"missing") }.isFailure)
+        release.put("prerelease",true)
+        assertTrue(runCatching { releaseAsset(release,"update.json") }.isFailure)
+        downloadUrl("https://release-assets.githubusercontent.com/f")
+        for (url in listOf("http://objects.githubusercontent.com/f","https://a.test/f",
+            "https://objects.githubusercontent.com.evil.invalid/f","https://user@objects.githubusercontent.com/f")) {
+            assertTrue(runCatching { downloadUrl(url) }.isFailure)
         }
     }
 
